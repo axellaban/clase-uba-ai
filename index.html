@@ -1,0 +1,3271 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Construir con IA · Prototipos Funcionales — Maestría UBA · 18 mayo 2025</title>
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.3.1/reset.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.3.1/reveal.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.3.1/theme/black.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Outfit:wght@400;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    /* ─── VARIABLES ─── */
+    :root {
+      --primary: #8a2be2;
+      --secondary: #00f2fe;
+      --bg-dark: #09101f;
+      --bg-mid: #0f172a;
+      --glass-bg: rgba(255,255,255,0.04);
+      --glass-bg-hover: rgba(255,255,255,0.07);
+      --glass-border: rgba(255,255,255,0.09);
+      --glass-border-hover: rgba(255,255,255,0.18);
+      --text-main: #eef2ff;
+      --text-muted: #7a859a;
+      --accent: #f59e0b;
+      --green: #22c55e;
+      --red: #ef4444;
+      --glow-primary: 0 16px 48px rgba(138,43,226,0.28);
+      --glow-cyan:    0 16px 48px rgba(0,242,254,0.22);
+      --glow-amber:   0 16px 48px rgba(245,158,11,0.22);
+      --glow-green:   0 16px 48px rgba(34,197,94,0.2);
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg-dark);
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      width: 800px; height: 800px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(138,43,226,0.42) 0%, transparent 65%);
+      top: -280px; left: -200px;
+      filter: blur(90px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.5;
+      animation: blobFloat1 20s ease-in-out infinite;
+    }
+    body::after {
+      content: '';
+      position: fixed;
+      width: 650px; height: 650px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0,242,254,0.32) 0%, transparent 65%);
+      bottom: -200px; right: -120px;
+      filter: blur(90px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.45;
+      animation: blobFloat2 26s ease-in-out infinite;
+    }
+    @keyframes blobFloat1 {
+      0%,100% { transform: translate(0,0) scale(1); }
+      33% { transform: translate(70px,50px) scale(1.08); }
+      66% { transform: translate(-25px,80px) scale(0.94); }
+    }
+    @keyframes blobFloat2 {
+      0%,100% { transform: translate(0,0) scale(1); }
+      33% { transform: translate(-60px,-45px) scale(1.1); }
+      66% { transform: translate(45px,-65px) scale(0.91); }
+    }
+
+    .reveal-bg-grid {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.018) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.018) 1px, transparent 1px);
+      background-size: 64px 64px;
+    }
+
+    .reveal {
+      font-family: 'Inter', sans-serif;
+      color: var(--text-main);
+      background: transparent;
+      -webkit-font-smoothing: antialiased;
+    }
+    .reveal .slides { z-index: 1; }
+
+    .reveal h1, .reveal h2, .reveal h3, .reveal h4 {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      text-transform: none;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      color: var(--text-main);
+      margin: 0 0 0.5rem;
+    }
+
+    .text-gradient {
+      background: linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text; display: inline-block;
+    }
+    .text-gradient-amber {
+      background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text; display: inline-block;
+    }
+    .text-gradient-green {
+      background: linear-gradient(135deg, #22c55e 0%, #00f2fe 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text; display: inline-block;
+    }
+
+    .glass-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px) saturate(1.5);
+      -webkit-backdrop-filter: blur(18px) saturate(1.5);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 2rem;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.055);
+      margin: 1rem auto;
+      transition: transform 0.28s cubic-bezier(0.34,1.56,0.64,1),
+                  box-shadow 0.28s ease, border-color 0.28s ease, background 0.28s ease;
+    }
+    .glass-card:hover {
+      transform: translateY(-5px);
+      background: var(--glass-bg-hover);
+      border-color: var(--glass-border-hover);
+      box-shadow: 0 20px 56px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.1);
+    }
+    .glass-card[style*="border-top:4px solid var(--primary)"]:hover,
+    .glass-card[style*="border-top: 4px solid var(--primary)"]:hover { box-shadow: var(--glow-primary), inset 0 1px 0 rgba(255,255,255,0.1); }
+    .glass-card[style*="border-top:4px solid var(--secondary)"]:hover,
+    .glass-card[style*="border-top: 4px solid var(--secondary)"]:hover { box-shadow: var(--glow-cyan), inset 0 1px 0 rgba(255,255,255,0.1); }
+    .glass-card[style*="border-top:4px solid var(--accent)"]:hover,
+    .glass-card[style*="border-top: 4px solid var(--accent)"]:hover { box-shadow: var(--glow-amber), inset 0 1px 0 rgba(255,255,255,0.1); }
+    .glass-card[style*="border-top:4px solid var(--green)"]:hover,
+    .glass-card[style*="border-top: 4px solid var(--green)"]:hover { box-shadow: var(--glow-green), inset 0 1px 0 rgba(255,255,255,0.1); }
+
+    .glass-pill {
+      background: rgba(138,43,226,0.14);
+      border: 1px solid rgba(138,43,226,0.32);
+      color: #d4baff;
+      padding: 0.32rem 1.05rem;
+      border-radius: 50px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      display: inline-block;
+      margin-bottom: 0.85rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      transition: background 0.2s, border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+      cursor: default;
+    }
+    .glass-pill:hover {
+      background: rgba(138,43,226,0.28); border-color: rgba(138,43,226,0.6);
+      transform: translateY(-1px); box-shadow: 0 4px 18px rgba(138,43,226,0.3);
+    }
+    .glass-pill.cyan { background: rgba(0,242,254,0.07); border-color: rgba(0,242,254,0.26); color: var(--secondary); }
+    .glass-pill.cyan:hover { background: rgba(0,242,254,0.16); border-color: rgba(0,242,254,0.52); box-shadow: 0 4px 18px rgba(0,242,254,0.25); }
+    .glass-pill.green { background: rgba(34,197,94,0.09); border-color: rgba(34,197,94,0.32); color: #86efac; }
+    .glass-pill.green:hover { background: rgba(34,197,94,0.2); border-color: rgba(34,197,94,0.58); box-shadow: 0 4px 18px rgba(34,197,94,0.25); }
+    .glass-pill.amber { background: rgba(245,158,11,0.09); border-color: rgba(245,158,11,0.32); color: #fcd34d; }
+    .glass-pill.amber:hover { background: rgba(245,158,11,0.2); border-color: rgba(245,158,11,0.58); box-shadow: 0 4px 18px rgba(245,158,11,0.25); }
+    .glass-pill.red { background: rgba(239,68,68,0.09); border-color: rgba(239,68,68,0.32); color: #fca5a5; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem; align-items: center; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.1rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 0.9rem; }
+
+    .stat-number {
+      font-size: 3.2rem; font-weight: 800; line-height: 1;
+      margin-bottom: 0.35rem; letter-spacing: -0.04em;
+    }
+    .stat-label { font-size: 0.88rem; color: var(--text-muted); line-height: 1.4; }
+
+    .reveal ul.premium-list { list-style: none; padding: 0; margin: 0; }
+    .reveal ul.premium-list li {
+      margin-bottom: 0.65rem; font-size: 0.92rem;
+      display: flex; align-items: flex-start; gap: 0.65rem; line-height: 1.45;
+    }
+    .reveal ul.premium-list li i {
+      color: var(--secondary); margin-top: 0.18rem;
+      font-size: 0.85rem; flex-shrink: 0; width: 0.9rem;
+    }
+
+    .reveal pre.glass-code {
+      background: rgba(0,0,0,0.62);
+      border: 1px solid rgba(0,242,254,0.14);
+      border-top: 2px solid rgba(0,242,254,0.38);
+      border-radius: 0 0 12px 12px;
+      padding: 1.1rem 1.4rem;
+      font-size: 0.8rem;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.7);
+      line-height: 1.7;
+      text-align: left;
+      overflow: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(0,242,254,0.25) transparent;
+    }
+
+    .highlight-box {
+      position: relative;
+      border-left: 3px solid var(--primary);
+      padding: 0.8rem 1.2rem 0.8rem 1.5rem;
+      background: rgba(138,43,226,0.06);
+      margin: 0.8rem 0;
+      border-radius: 0 12px 12px 0;
+      text-align: left;
+    }
+    .highlight-box.cyan  { border-left-color: var(--secondary); background: rgba(0,242,254,0.05); }
+    .highlight-box.amber { border-left-color: var(--accent);    background: rgba(245,158,11,0.06); }
+    .highlight-box.green { border-left-color: var(--green);     background: rgba(34,197,94,0.06); }
+    .highlight-box.red   { border-left-color: var(--red);       background: rgba(239,68,68,0.06); }
+
+    .reveal table {
+      width: 100%; border-collapse: separate; border-spacing: 0;
+      border-radius: 12px; overflow: hidden;
+      border: 1px solid var(--glass-border);
+      background: rgba(255,255,255,0.015);
+    }
+    .reveal table th {
+      background: rgba(255,255,255,0.07);
+      padding: 0.65rem 1rem;
+      font-size: 0.75rem; font-weight: 700;
+      text-align: left; color: var(--secondary);
+      letter-spacing: 0.07em; text-transform: uppercase;
+      border-bottom: 1px solid var(--glass-border);
+    }
+    .reveal table td {
+      padding: 0.65rem 1rem; font-size: 0.88rem; text-align: left;
+      border-top: 1px solid rgba(255,255,255,0.04);
+      transition: background 0.18s ease;
+    }
+    .reveal table tr:hover td { background: rgba(0,242,254,0.035); }
+
+    .step-flow {
+      display: flex; align-items: center; justify-content: center;
+      gap: 0.35rem; margin: 0.8rem 0; flex-wrap: wrap;
+    }
+    .step-node {
+      background: rgba(255,255,255,0.025);
+      border: 1px solid var(--glass-border);
+      border-radius: 11px; padding: 0.7rem 0.85rem;
+      font-size: 0.8rem; text-align: center; min-width: 108px;
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+    .step-node:hover { transform: translateY(-3px); }
+    .step-node.primary { border-color: rgba(138,43,226,0.5); background: rgba(138,43,226,0.1); box-shadow: 0 0 18px rgba(138,43,226,0.14); }
+    .step-node.cyan { border-color: rgba(0,242,254,0.45); background: rgba(0,242,254,0.08); box-shadow: 0 0 18px rgba(0,242,254,0.12); }
+    .step-node.amber { border-color: rgba(245,158,11,0.45); background: rgba(245,158,11,0.08); box-shadow: 0 0 18px rgba(245,158,11,0.12); }
+    .step-node.green { border-color: rgba(34,197,94,0.45); background: rgba(34,197,94,0.08); box-shadow: 0 0 18px rgba(34,197,94,0.12); }
+    .step-arrow { color: var(--text-muted); font-size: 0.95rem; opacity: 0.55; }
+
+    .reveal .progress { height: 3px; background: rgba(255,255,255,0.05); }
+    .reveal .progress span {
+      background: linear-gradient(90deg, var(--primary) 0%, var(--secondary) 100%);
+      box-shadow: 0 0 14px rgba(0,242,254,0.6);
+      transition: width 0.45s ease;
+    }
+    .reveal .slide-number {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--glass-border);
+      border-radius: 8px; padding: 0.18rem 0.55rem;
+      font-size: 0.68rem; color: var(--text-muted);
+      letter-spacing: 0.06em; backdrop-filter: blur(8px);
+      bottom: 14px; right: 14px;
+    }
+    .reveal .controls button { color: rgba(0,242,254,0.45) !important; transition: color 0.2s, transform 0.2s; }
+    .reveal .controls button:hover { color: var(--secondary) !important; transform: scale(1.25); }
+
+    .reveal .fragment.fade-up {
+      opacity: 0; transform: translateY(14px);
+      transition: opacity 0.42s cubic-bezier(0.25,0.46,0.45,0.94),
+                  transform 0.42s cubic-bezier(0.25,0.46,0.45,0.94);
+    }
+    .reveal .fragment.fade-up.visible { opacity: 1; transform: translateY(0); }
+
+    .reveal section img { border-radius: 12px; }
+    .reveal ::selection { background: var(--primary); color: white; }
+
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(0,242,254,0.22); border-radius: 4px; }
+
+    .agent-card {
+      background: var(--glass-bg); border: 1px solid var(--glass-border);
+      border-radius: 16px; padding: 1rem; text-align: center;
+      transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .agent-card:hover { transform: translateY(-5px); }
+    .agent-icon {
+      width: 52px; height: 52px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 0.6rem; font-size: 1.3rem; color: white;
+      box-shadow: 0 0 22px rgba(138,43,226,0.45);
+    }
+
+    .step-numbered {
+      display: flex; gap: 1rem; align-items: flex-start;
+      margin-bottom: 0.7rem;
+    }
+    .step-num {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: white; width: 26px; height: 26px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.78rem; font-weight: 700; flex-shrink: 0; margin-top: 0.1rem;
+    }
+    .step-content { font-size: 0.88rem; line-height: 1.5; color: var(--text-muted); }
+    .step-content strong { color: var(--text-main); }
+
+    .tool-badge {
+      display: inline-block;
+      background: rgba(0,242,254,0.08);
+      border: 1px solid rgba(0,242,254,0.22);
+      color: var(--secondary);
+      padding: 0.18rem 0.6rem;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      margin: 0.1rem;
+    }
+
+    /* Interaction prompt */
+    .interact-box {
+      background: rgba(0,242,254,0.06);
+      border: 1px solid rgba(0,242,254,0.22);
+      border-radius: 12px;
+      padding: 0.9rem 1.3rem;
+      text-align: center;
+      font-size: 0.9rem;
+    }
+    .interact-box .emoji { font-size: 1.4rem; margin-bottom: 0.3rem; display: block; }
+
+    /* Break slide */
+    .break-slide {
+      background: rgba(138,43,226,0.08);
+      border: 1px solid rgba(138,43,226,0.25);
+      border-radius: 20px;
+      padding: 2.5rem;
+      text-align: center;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    /* UBA badge */
+    .uba-badge {
+      background: rgba(0,242,254,0.06);
+      border: 1px solid rgba(0,242,254,0.2);
+      border-radius: 10px;
+      padding: 0.4rem 1rem;
+      font-size: 0.78rem;
+      color: var(--secondary);
+      display: inline-block;
+      letter-spacing: 0.05em;
+    }
+    /* ─── PYRAMID (from RAG presentation) ─── */
+    .pyramid-wrapper { display: flex; align-items: center; justify-content: center; gap: 3rem; margin-top: 1rem; }
+    .pyramid-container { display: flex; flex-direction: column; align-items: center; gap: 8px; position: relative; width: 500px; }
+    .pyramid-layer { position: relative; width: 100%; display: flex; align-items: center; justify-content: center; padding: 1.5rem; color: white; transition: all 0.3s ease; border-radius: 4px; box-shadow: 0 4px 20px rgba(0,0,0,0.3); text-align: center; }
+    .pyramid-layer.cima { width: 40%; background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%); clip-path: polygon(50% 0%, 100% 100%, 0% 100%); height: 110px; align-items: flex-end; padding-bottom: 0.8rem; border-top: 1px solid rgba(255,255,255,0.3); }
+    .pyramid-layer.medio { width: 75%; background: linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%); clip-path: polygon(15% 0%, 85% 0%, 100% 100%, 0% 100%); height: 120px; border-top: 1px solid rgba(255,255,255,0.2); }
+    .pyramid-layer.base { width: 100%; background: rgba(51, 65, 85, 0.8); backdrop-filter: blur(10px); border: 1px solid var(--glass-border); clip-path: polygon(10% 0%, 90% 0%, 100% 100%, 0% 100%); height: 130px; }
+    .pyramid-label { position: absolute; font-weight: 800; font-family: 'Outfit', sans-serif; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
+    .pyramid-layer:hover { transform: scale(1.05); z-index: 10; cursor: pointer; filter: brightness(1.2); }
+    .pyr-info-card { text-align: left; max-width: 450px; }
+    .pyr-entry { margin-bottom: 1.2rem; display: flex; gap: 1rem; }
+    .pyr-dot { width: 12px; height: 12px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+
+  </style>
+</head>
+
+<body>
+<div class="reveal-bg-grid"></div>
+<div class="reveal">
+<div class="slides">
+
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- PORTADA                                                         -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+
+<section>
+  <span class="uba-badge"><i class="fa-solid fa-building-columns"></i> Maestría en Gestión Estratégica · UBA · 18 mayo 2025</span>
+  <br><br>
+  <h1 style="font-size:3rem; margin-bottom:1rem; line-height:1.1;">Construir con IA:<br><span class="text-gradient">Prototipos Funcionales</span></h1>
+  <p style="font-size:1.05rem; color:var(--text-muted); max-width:860px; margin:0 auto 1.8rem;">
+    Clase 4 · Tendencias Tecnológicas · <strong style="color:var(--text-main);">3 horas. Más build, menos teoría.</strong>
+    Vas a ver cómo se construyen sistemas de IA reales, desde el primer prompt hasta el flujo funcionando en producción.
+  </p>
+  <div style="margin-top:1.5rem; display:flex; gap:0.6rem; justify-content:center; flex-wrap:wrap;">
+    <span class="glass-pill fragment fade-up" style="margin:0;"><i class="fa-solid fa-code"></i> RAG</span>
+    <span class="glass-pill cyan fragment fade-up" style="margin:0;"><i class="fa-solid fa-users-gear"></i> Agentes</span>
+    <span class="glass-pill green fragment fade-up" style="margin:0;"><i class="fa-solid fa-hammer"></i> Live Build</span>
+    <span class="glass-pill amber fragment fade-up" style="margin:0;"><i class="fa-solid fa-plug"></i> MCP · Skills</span>
+    <span class="glass-pill fragment fade-up" style="margin:0;"><i class="fa-solid fa-mug-hot"></i> Casos reales</span>
+  </div>
+  <p style="margin-top:2rem; font-size:0.88rem; color:var(--text-muted);">
+    Axel Laban Arzubi · Tendencias Tecnológicas en Negocios Digitales
+  </p>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- FRASES INSPIRACIONALES                                          -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+
+<section>
+  <div style="display: flex; flex-direction: column; gap: 4rem; justify-content: center; align-items: center; min-height: 80vh; text-align: center; max-width: 1100px; margin: 0 auto;">
+    <h2 style="font-size: 2.8rem; line-height: 1.3; color: var(--text-main); font-weight: 300; margin: 0;" class="fragment fade-up">
+      La IA no está destinada a ser adoptada,<br>está destinada a ser <span class="text-gradient">adaptada a vos</span>.
+    </h2>
+    <h2 style="font-size: 2.8rem; line-height: 1.3; color: var(--text-main); font-weight: 300; margin: 0;" class="fragment fade-up">
+      Hay una diferencia entre saber el qué y saber el cómo,<br>y a veces <span class="text-gradient-amber">solo necesitas saber todos los qué</span>.
+    </h2>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- HOJA DE RUTA · 3 HORAS                                         -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+
+<section>
+  <span class="glass-pill cyan"><i class="fa-solid fa-map"></i> Hoja de Ruta · 3 horas</span>
+  <h2>Los 5 bloques de <span class="text-gradient">hoy</span></h2>
+  <div style="max-width:1100px; margin:1rem auto;">
+    <table style="font-size:0.91rem;">
+      <tr class="fragment fade-up">
+        <td><span class="glass-pill" style="margin:0; font-size:0.72rem;">BLOQUE 1</span></td>
+        <td><strong>🎯 El mapa:</strong> pirámide de foco estratégico · dónde la IA ya domina y dónde aportás vos.</td>
+        <td style="text-align:center; color:var(--text-muted);">20 min</td>
+      </tr>
+      <tr class="fragment fade-up">
+        <td><span class="glass-pill cyan" style="margin:0; font-size:0.72rem;">BLOQUE 2</span></td>
+        <td><strong>🔌 El stack:</strong> capas del sistema · IDEs vs. drag &amp; drop · Skills · las 4 C del AIOS.</td>
+        <td style="text-align:center; color:var(--text-muted);">25 min</td>
+      </tr>
+      <tr class="fragment fade-up">
+        <td><span class="glass-pill amber" style="margin:0; font-size:0.72rem;">BLOQUE 3</span></td>
+        <td><strong>📩 Live Build 1 — Triaje de Correos:</strong> Copilot vs Autopilot para gestionar bandeja de entrada.</td>
+        <td style="text-align:center; color:var(--accent);">15 min</td>
+      </tr>
+      <tr class="fragment fade-up">
+        <td><span class="glass-pill amber" style="margin:0; font-size:0.72rem;">BLOQUE 4</span></td>
+        <td><strong>⚙️ Live Build 2 — RAG:</strong> 3 demos en vivo. Golf · Hormozi (Pinecone + reranking) · HolaVeggie (RAG hack + HITL).</td>
+        <td style="text-align:center; color:var(--accent);">45 min</td>
+      </tr>
+      <tr class="fragment fade-up">
+        <td><span class="glass-pill amber" style="margin:0; font-size:0.72rem;">BLOQUE 5</span></td>
+        <td><strong>☕ Live Build 3 — Agentes:</strong> Morning Coffee — 3 agentes que corren mientras dormís.</td>
+        <td style="text-align:center; color:var(--accent);">40 min</td>
+      </tr>
+      <tr class="fragment fade-up">
+        <td><span class="glass-pill green" style="margin:0; font-size:0.72rem;">BLOQUE 6</span></td>
+        <td><strong>🏁 Cierre:</strong> debug · entregables · recursos completos para construir tu prototipo.</td>
+        <td style="text-align:center; color:var(--green);">10 min</td>
+      </tr>
+    </table>
+  </div>
+  <p style="font-size:0.88rem; color:var(--text-muted); margin-top:0.8rem;">
+    3 hours · <strong style="color:var(--text-main);">El 65% de la clase es live build y demo.</strong> Se van con un framework claro y todos los recursos para armar su propio prototipo.
+  </p>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- BLOQUE 1 — PIRÁMIDE + EJERCICIO + THEME PARK                  -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+
+<section>
+
+  <!-- SLIDE INTELIGENCIA DE MODELOS -->
+  <section>
+    <span class="glass-pill amber"><i class="fa-solid fa-magnifying-glass-chart"></i> INTELIGENCIA DE MODELOS</span>
+    <h2>La evolución de la <span class="text-gradient">Inteligencia</span></h2>
+    <p style="color:var(--text-muted); font-size:1rem; margin-bottom:1.5rem; max-width:850px; margin-left:auto; margin-right:auto;">
+      Antes de automatizar o construir agentes, es fundamental entender dónde estamos parados respecto al progreso de la IA y con qué herramientas objetivas evaluarla.
+    </p>
+    
+    <div class="glass-card" style="max-width:950px; margin:0 auto; padding:1.5rem; text-align:left; border-top:4px solid var(--accent);">
+      <ul style="list-style:none; padding:0; margin:0; font-size:0.85rem; line-height:1.7;">
+        <li style="border-bottom:1px solid var(--glass-border); padding-bottom:0.8rem; margin-bottom:0.8rem;">
+          <a href="https://ourworldindata.org/grapher/test-scores-ai-capabilities-relative-human-performance" target="_blank" style="color:var(--text-main); text-decoration:none;">
+            <i class="fa-solid fa-chart-line" style="color:var(--secondary); margin-right:0.5rem; font-size:1.1rem;"></i><strong style="font-size:0.95rem;">Our World in Data: AI vs Human Performance</strong>
+          </a><br>
+          <span style="color:var(--text-muted); padding-left:1.8rem; display:block;">Perspectiva histórica del punto de inflexión: cómo la IA ha ido superando la capacidad humana en cada dominio (comprensión matemática, lectura, código).</span>
+        </li>
+        <li style="border-bottom:1px solid var(--glass-border); padding-bottom:0.8rem; margin-bottom:0.8rem;">
+          <a href="https://www.trackingai.org/home" target="_blank" style="color:var(--text-main); text-decoration:none;">
+            <i class="fa-solid fa-satellite-dish" style="color:var(--accent); margin-right:0.5rem; font-size:1.1rem;"></i><strong style="font-size:0.95rem;">Tracking AI</strong>
+          </a><br>
+          <span style="color:var(--text-muted); padding-left:1.8rem; display:block;">Tests de IQ y razonamiento lógico-matemático en modelos de AI. Monitoreo constante de su evolución cognitiva frente al estándar humano.</span>
+        </li>
+        <li style="border-bottom:1px solid var(--glass-border); padding-bottom:0.8rem; margin-bottom:0.8rem;">
+          <a href="https://crfm.stanford.edu/fmti/December-2025/index.html" target="_blank" style="color:var(--text-main); text-decoration:none;">
+            <i class="fa-solid fa-scale-balanced" style="color:var(--primary); margin-right:0.5rem; font-size:1.1rem;"></i><strong style="font-size:0.95rem;">Stanford Foundation Model Transparency Index</strong>
+          </a><br>
+          <span style="color:var(--text-muted); padding-left:1.8rem; display:block;">Evaluación académica del grado de transparencia de OpenAI, Anthropic, Google, etc. (datasets, recursos, impacto, sesgos).</span>
+        </li>
+        <li style="border-bottom:1px solid var(--glass-border); padding-bottom:0.8rem; margin-bottom:0.8rem;">
+          <a href="https://artificialanalysis.ai/" target="_blank" style="color:var(--text-main); text-decoration:none;">
+            <i class="fa-solid fa-bolt" style="color:var(--green); margin-right:0.5rem; font-size:1.1rem;"></i><strong style="font-size:0.95rem;">Artificial Analysis</strong>
+          </a><br>
+          <span style="color:var(--text-muted); padding-left:1.8rem; display:block;">Benchmarks de performance (IQ), latencia (velocidad) y costo por modelo. La brújula diaria para tomar decisiones de arquitectura.</span>
+        </li>
+        <li>
+          <a href="https://arena.ai/" target="_blank" style="color:var(--text-main); text-decoration:none;">
+            <i class="fa-solid fa-trophy" style="color:#FFD700; margin-right:0.5rem; font-size:1.1rem;"></i><strong style="font-size:0.95rem;">LM Arena (Chatbot Arena)</strong>
+          </a><br>
+          <span style="color:var(--text-muted); padding-left:1.8rem; display:block;">Probá modelos a ciegas (A/B testing) y votá cuál responde mejor. El leaderboard crowdsourced más certero del mercado.</span>
+        </li>
+      </ul>
+      <div class="highlight-box cyan" style="margin-top:1.2rem; font-size:0.85rem; padding:0.8rem 1.2rem;">
+        <strong style="color:var(--secondary);">Tip de arquitectura:</strong> Antes de casarte con un modelo por su puntuación en Artificial Analysis, testeá tu prompt exacto en <strong>Arena</strong> con tus datos reales. Lo que lidera un benchmark general no siempre es el más inteligente para tu nicho.
+      </div>
+    </div>
+  </section>
+  <section>
+    <span class="glass-pill amber"><i class="fa-solid fa-bullseye"></i> BLOQUE 1 · ¿VALE LA PENA?</span>
+    <h2>Pirámide de <span class="text-gradient">Foco Estratégico</span></h2>
+    <p style="color:var(--text-muted); font-size:1rem;">Diferenciar dónde aportás valor real vs. dónde la IA ya está tomando el control.</p>
+
+    <div class="pyramid-wrapper">
+      <div class="pyramid-container">
+        <div class="pyramid-layer cima">
+          <span class="pyramid-label" style="bottom:15px; font-size:1.1rem;">CIMA: TRABAJO ESTRATÉGICO</span>
+        </div>
+        <div class="pyramid-layer medio">
+          <span class="pyramid-label" style="font-size:1rem;">MEDIO: TRABAJO ANALÍTICO</span>
+        </div>
+        <div class="pyramid-layer base">
+          <span class="pyramid-label" style="font-size:0.9rem;">BASE: TAREAS REPETITIVAS</span>
+        </div>
+      </div>
+
+      <div class="pyr-info-card">
+        <div class="pyr-entry">
+          <div class="pyr-dot" style="background:#ef4444;"></div>
+          <div>
+            <strong style="color:#ef4444; font-size:0.9rem;">Cima: Decisión y Criterio</strong>
+            <p style="font-size:0.8rem; color:var(--text-muted); line-height:1.4;">Decisiones con info incompleta, contexto humano, confianza y criterio forjado en la experiencia. La IA cambiará cuánto de este trabajo requiere tu intervención.</p>
+          </div>
+        </div>
+        <div class="pyr-entry">
+          <div class="pyr-dot" style="background:var(--secondary);"></div>
+          <div>
+            <strong style="color:var(--secondary); font-size:0.9rem;">Medio: Síntesis y Análisis</strong>
+            <p style="font-size:0.8rem; color:var(--text-muted); line-height:1.4;">Síntesis de info, redacción técnica, análisis comparativos y coordinación operativa. La IA está llegando aquí <strong>ahora mismo</strong>.</p>
+          </div>
+        </div>
+        <div class="pyr-entry">
+          <div class="pyr-dot" style="background:var(--text-muted);"></div>
+          <div>
+            <strong style="color:var(--text-muted); font-size:0.9rem;">Base: Procesamiento y Reporte</strong>
+            <p style="font-size:0.8rem; color:var(--text-muted); line-height:1.4;">Procesar datos, redactar correos estándar y armar reportes. Este nivel <strong>ya está siendo automatizado</strong>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <span class="glass-pill amber">Acción Directa</span>
+    <h2>Un ejercicio simple para <span class="text-gradient">Potenciar tu valor</span></h2>
+    <p style="color:var(--text-muted); font-size:1rem; margin-bottom:1.5rem;">Dividí tus tareas de la semana en estas dos columnas. El resultado te va a sorprender.</p>
+    <div class="grid-2" style="max-width:1050px; margin:0 auto; gap:0;">
+      <div class="glass-card" style="border-radius:20px 0 0 20px; border-right:none; text-align:left; border-top:4px solid var(--text-muted); padding:1.5rem 2rem;">
+        <h4 style="color:var(--text-muted); margin-bottom:1rem; font-size:1.2rem;"><i class="fa-solid fa-robot" style="margin-right:0.5rem;"></i> Columna Izquierda</h4>
+        <p style="font-size:0.95rem; color:var(--accent); font-weight:600; margin-bottom:1rem;">Trabajo escriptado</p>
+        <ul class="premium-list" style="font-size:0.9rem;">
+          <li><i class="fa-solid fa-minus" style="color:var(--text-muted);"></i> Procesos paso a paso</li>
+          <li><i class="fa-solid fa-minus" style="color:var(--text-muted);"></i> Respuestas estándar</li>
+          <li><i class="fa-solid fa-minus" style="color:var(--text-muted);"></i> Reportes, datos, seguimiento</li>
+          <li><i class="fa-solid fa-minus" style="color:var(--text-muted);"></i> Tareas que podés documentar</li>
+        </ul>
+        <div style="margin-top:1.2rem; padding:0.8rem; background:rgba(239,68,68,0.08); border-radius:10px; font-size:0.85rem; text-align:center;">
+          <i class="fa-solid fa-arrow-down" style="color:var(--red);"></i> <strong style="color:var(--red);">La IA comprime esto</strong><br>
+          <span style="color:var(--text-muted);">De 3 horas → 40 minutos</span>
+        </div>
+      </div>
+      <div class="glass-card" style="border-radius:0 20px 20px 0; border-left:2px solid var(--secondary); text-align:left; border-top:4px solid var(--secondary); padding:1.5rem 2rem;">
+        <h4 style="color:var(--secondary); margin-bottom:1rem; font-size:1.2rem;"><i class="fa-solid fa-brain" style="margin-right:0.5rem;"></i> Columna Derecha</h4>
+        <p style="font-size:0.95rem; color:var(--accent); font-weight:600; margin-bottom:1rem;">Trabajo estratégico</p>
+        <ul class="premium-list" style="font-size:0.9rem;">
+          <li><i class="fa-solid fa-star" style="color:var(--secondary);"></i> Criterio forjado en experiencia</li>
+          <li><i class="fa-solid fa-star" style="color:var(--secondary);"></i> Relaciones y confianza</li>
+          <li><i class="fa-solid fa-star" style="color:var(--secondary);"></i> Decisiones con info incompleta</li>
+          <li><i class="fa-solid fa-star" style="color:var(--secondary);"></i> Contexto humano irremplazable</li>
+        </ul>
+        <div style="margin-top:1.2rem; padding:0.8rem; background:rgba(0,242,254,0.06); border-radius:10px; font-size:0.85rem; text-align:center;">
+          <i class="fa-solid fa-arrow-up" style="color:var(--green);"></i> <strong style="color:var(--green);">Invertí acá tu tiempo liberado</strong><br>
+          <span style="color:var(--text-muted);">Profesional + profundidad + IA = imbatible</span>
+        </div>
+      </div>
+    </div>
+    <div class="highlight-box cyan" style="max-width:1050px; margin: 1.5rem auto 0; font-size: 0.95rem;">
+      Descubrimiento común: entre el <strong>50% y 70%</strong> del tiempo profesional se gasta en la columna izquierda. Ahí está tu primera gran victoria con IA.
+    </div>
+  </section>
+
+  <!-- SLIDE CAIO -->
+  <section>
+    <span class="glass-pill amber"><i class="fa-solid fa-user-tie"></i> EL ROL QUE NADIE TENÍA HACE 2 AÑOS</span>
+    <h2>Chief AI Officer: <span class="text-gradient">la oportunidad profesional de 2026</span></h2>
+    <p style="color:var(--text-muted); font-size:0.95rem; max-width:920px; margin:0 auto 1.2rem;">El puesto pasó de existir en el 26% de las empresas en 2025 al 76% en 2026. Es el rol que más rápido apareció en la historia del C-suite — y todavía nadie sabe quién lo ocupa. <strong style="color:var(--accent);">Esa es tu ventana.</strong></p>
+
+    <div class="grid-4" style="max-width:1200px; margin:0 auto 1.1rem; gap:0.9rem;">
+      <div class="glass-card" style="border-top:4px solid var(--accent); padding:1rem 0.9rem; text-align:center;">
+        <div class="stat-number text-gradient-amber" style="font-size:2.4rem;">76%</div>
+        <div class="stat-label" style="font-size:0.75rem;">de grandes empresas ya tienen CAIO en 2026 — <strong>casi triplicó en 12 meses</strong></div>
+      </div>
+      <div class="glass-card" style="border-top:4px solid var(--secondary); padding:1rem 0.9rem; text-align:center;">
+        <div class="stat-number text-gradient" style="font-size:2.4rem;">57%</div>
+        <div class="stat-label" style="font-size:0.75rem;">fueron <strong>promovidos desde adentro</strong> de su empresa. No los contrataron de afuera</div>
+      </div>
+      <div class="glass-card" style="border-top:4px solid var(--green); padding:1rem 0.9rem; text-align:center;">
+        <div class="stat-number text-gradient-green" style="font-size:2.4rem;">+5%</div>
+        <div class="stat-label" style="font-size:0.75rem;">mayor ROI en IA tienen las empresas con CAIO vs. sin él (IBM IBV)</div>
+      </div>
+      <div class="glass-card" style="border-top:4px solid var(--primary); padding:1rem 0.9rem; text-align:center;">
+        <div class="stat-number" style="font-size:1.8rem; background:linear-gradient(135deg, #e2cbff 0%, var(--primary) 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; display:inline-block;">$250–450K</div>
+        <div class="stat-label" style="font-size:0.75rem;">base USA + equity. La demanda supera la oferta hasta 2027</div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="max-width:1200px; margin:0 auto 1rem; gap:1.1rem;">
+      <div class="glass-card" style="border-top:4px solid var(--secondary); padding:1.1rem 1.3rem; text-align:left;">
+        <h4 style="color:var(--secondary); margin:0 0 0.6rem; font-size:0.95rem;"><i class="fa-solid fa-route"></i> Las dos rutas para llegar</h4>
+        <ul class="premium-list" style="font-size:0.82rem;">
+          <li><i class="fa-solid fa-building" style="color:var(--secondary);"></i> <strong>Interna (la que funciona):</strong> automatizás un proceso hoy, documentás el ahorro, te volvés el experto evidente para cuando se abra el rol.</li>
+          <li><i class="fa-solid fa-briefcase" style="color:var(--accent);"></i> <strong>Consultoría:</strong> tomás clientes como consultor de automatización. Resolvés problemas hasta que te incorporan al equipo directivo.</li>
+        </ul>
+      </div>
+      <div class="glass-card" style="border-top:4px solid var(--accent); padding:1.1rem 1.3rem; text-align:left;">
+        <h4 style="color:var(--accent); margin:0 0 0.6rem; font-size:0.95rem;"><i class="fa-solid fa-star"></i> Tu ventaja injusta</h4>
+        <ul class="premium-list" style="font-size:0.82rem;">
+          <li><i class="fa-solid fa-shield-halved" style="color:var(--accent);"></i> <strong>Industria regulada</strong> (salud · finanzas · gobierno): cumplimiento + IA = el perfil más escaso del mercado.</li>
+          <li><i class="fa-solid fa-bullseye" style="color:var(--accent);"></i> <strong>Construí lo que ya hacés bien</strong>, no lo que está de moda. La pasión + dominio le gana al impostor con IA genérica.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="highlight-box amber" style="max-width:1200px; margin:0 auto; font-size:0.9rem;">
+      <strong>🎯 Tu primer movimiento esta semana:</strong> elegí <em>un</em> proceso en tu trabajo que nadie haya tocado con IA. Construilo, medí cuánto ahorra, mostralo a tu jefe. Eso te pone en la conversación. Para 2030, el 48% de las decisiones operativas las tomará IA sin intervención humana — el CAIO es quien diseña ese sistema.
+    </div>
+  </section>
+
+  <!-- SLIDE CAIO 2: QUÉ HACE EN LA PRÁCTICA -->
+  <section>
+    <span class="glass-pill amber"><i class="fa-solid fa-user-tie"></i> CAIO · LO QUE HACE EN LA PRÁCTICA</span>
+    <h2>Dos mandatos que <span class="text-gradient">nadie más tiene</span></h2>
+    <p style="color:var(--text-muted); font-size:0.95rem; max-width:920px; margin:0 auto 1.2rem;">A diferencia del CTO, que construye el sistema, el CAIO orquesta la transformación. Dos responsabilidades que en 2026 ningún otro rol del C-suite cubre.</p>
+
+    <div class="grid-2" style="max-width:1200px; margin:0 auto 1.1rem; gap:1.2rem; align-items:stretch;">
+
+      <div class="glass-card" style="border-top:4px solid var(--secondary); padding:1.3rem 1.4rem; text-align:left;">
+        <h4 style="color:var(--secondary); margin:0 0 0.8rem; font-size:1rem;"><i class="fa-solid fa-chess"></i> 1 · Estrategia y ejecución de negocio</h4>
+        <ul class="premium-list" style="font-size:0.84rem;">
+          <li><i class="fa-solid fa-bullseye" style="color:var(--secondary);"></i> <strong>Alinea IA con objetivos de negocio</strong> — no experimenta con pilotos aislados. Prioriza los casos de uso con mayor ROI.</li>
+          <li><i class="fa-solid fa-diagram-project" style="color:var(--secondary);"></i> <strong>Rompe silos</strong> — coordina producto, ingeniería y operaciones para que la IA entre en flujos de trabajo reales, no en demos.</li>
+          <li><i class="fa-solid fa-arrows-to-circle" style="color:var(--secondary);"></i> <strong>Escala lo que funciona</strong> — su diferencial no es hacer pilotos, es llevar IA de experimento a capa operativa de la empresa.</li>
+        </ul>
+        <div style="margin-top:0.8rem; padding:0.5rem 0.8rem 0.5rem 1rem; background:rgba(0,242,254,0.06); border-left:2px solid var(--secondary); border-radius:0 6px 6px 0; font-size:0.76rem; color:var(--text-muted);">
+          <em>"Antes eran evangelistas de IA. Ahora son los que mueven la aguja de los pilotos a la implementación real."</em><br>
+          <span style="font-size:0.7rem;">— Jacob Dencik, Research Director IBM IBV, 2026</span>
+        </div>
+      </div>
+
+      <div class="glass-card" style="border-top:4px solid var(--accent); padding:1.3rem 1.4rem; text-align:left;">
+        <h4 style="color:var(--accent); margin:0 0 0.8rem; font-size:1rem;"><i class="fa-solid fa-shield-halved"></i> 2 · Gobernanza, ética y cambio cultural</h4>
+        <ul class="premium-list" style="font-size:0.84rem;">
+          <li><i class="fa-solid fa-scale-balanced" style="color:var(--accent);"></i> <strong>Marcos de control estrictos</strong> — basados en principios FATE: equidad, responsabilidad, transparencia y explicabilidad. Cumplimiento normativo global.</li>
+          <li><i class="fa-solid fa-people-group" style="color:var(--accent);"></i> <strong>Agente de cambio cultural</strong> — alfabetiza digitalmente a la organización y reduce la resistencia interna. El mayor obstáculo de la IA es organizacional, no técnico.</li>
+          <li><i class="fa-solid fa-handshake" style="color:var(--accent);"></i> <strong>Socio del CHRO</strong> — rediseña roles para que las personas colaboren con IA, no compitan. El 29% de los empleados necesitará reskilling entre 2026–2028.</li>
+        </ul>
+        <div style="margin-top:0.8rem; padding:0.5rem 0.8rem 0.5rem 1rem; background:rgba(245,158,11,0.06); border-left:2px solid var(--accent); border-radius:0 6px 6px 0; font-size:0.76rem; color:var(--text-muted);">
+          <em>"Nadie debería ser el dueño exclusivo de la IA — tiene que ser conducida colectivamente."</em><br>
+          <span style="font-size:0.7rem;">— Lula Mohanty, Managing Partner IBM Consulting ME, 2026</span>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="highlight-box amber" style="max-width:1200px; margin:0 auto; font-size:0.88rem;">
+      <strong>El perfil que gana:</strong> ni el experto técnico puro, ni el ejecutivo sin fluencia en IA. El que domina <strong>liderazgo tecnológico + liderazgo de personas</strong> en el mismo rol. Esa fusión es exactamente lo que estás construyendo en esta maestría.
+    </div>
+  </section>
+
+  <!-- EJEMPLOS THEME PARK -->
+  <section>
+    <h2><span style="font-family: 'Courier New', monospace; color: #FFD700; text-shadow: 3px 3px 0px #000, -1px -1px 0px #000, 1px -1px 0px #000, -1px 1px 0px #000, 1px 1px 0px #000;">🎢 THEME PARK '94 🎡</span></h2>
+    <p style="color:var(--text-muted); font-size:0.95rem; margin-bottom:1.5rem;">Explorá cómo la IA impacta en tu negocio jugando un rato. <strong style="color:var(--secondary);">Creado con Gemini + Antigravity.</strong></p>
+
+    <div style="background-color: #55aa55; border: 6px solid #336633; border-radius: 8px; padding: 15px; position: relative; max-width: 900px; margin: 0 auto; box-shadow: 8px 8px 0px rgba(0,0,0,0.5), inset 4px 4px 0px rgba(255,255,255,0.3), inset -4px -4px 0px rgba(0,0,0,0.2);">
+      <div style="background-color: #d1b88e; border: 4px solid #8b6e4b; border-radius: 4px; padding: 25px; box-shadow: inset 4px 4px 0px rgba(0,0,0,0.1), inset -4px -4px 0px rgba(255,255,255,0.4);">
+        <div class="grid-2" style="gap: 20px;">
+           <div style="background: #e0e0e0; border-top: 4px solid #ffffff; border-left: 4px solid #ffffff; border-bottom: 4px solid #888888; border-right: 4px solid #888888; padding: 15px; text-align: center;">
+              <div style="background: #000080; color: white; font-family: 'Courier New', monospace; font-weight: bold; padding: 5px; text-align: left; font-size: 0.85rem; margin: -10px -10px 15px -10px;">
+                 <i class="fa-solid fa-ticket" style="margin-right: 5px;"></i> MADUREZ_IA.EXE
+              </div>
+              <h3 style="color: #d93829; font-family: 'Courier New', monospace; font-weight: 900; font-size: 1.4rem; margin-top: 0; text-shadow: 1px 1px 0px rgba(0,0,0,0.2); letter-spacing:-0.05em;">
+                🎪 AI Theme Park
+              </h3>
+              <p style="color: #333; font-family: 'Verdana', sans-serif; font-size: 0.82rem; line-height: 1.4; margin: 10px 0;">
+                <strong>Test de Madurez con estudios recientes.</strong><br>
+                Evaluá en qué etapa está tu empresa respecto a la adopción de IA de una forma interactiva.
+              </p>
+              <a href="https://aithemepark.vercel.app/" target="_blank" style="display: inline-block; margin-top: 10px; background: #c0c0c0; border-top: 3px solid #fff; border-left: 3px solid #fff; border-bottom: 3px solid #666; border-right: 3px solid #666; color: #000; padding: 8px 20px; font-family: 'Courier New', monospace; font-weight: 900; text-decoration: none;">
+                 ▶ JUGAR
+              </a>
+           </div>
+           <div style="background: #e0e0e0; border-top: 4px solid #ffffff; border-left: 4px solid #ffffff; border-bottom: 4px solid #888888; border-right: 4px solid #888888; padding: 15px; text-align: center;">
+              <div style="background: #000080; color: white; font-family: 'Courier New', monospace; font-weight: bold; padding: 5px; text-align: left; font-size: 0.85rem; margin: -10px -10px 15px -10px;">
+                 <i class="fa-solid fa-calculator" style="margin-right: 5px;"></i> CALCULAR_ROI.EXE
+              </div>
+              <h3 style="color: #2b49d6; font-family: 'Courier New', monospace; font-weight: 900; font-size: 1.4rem; margin-top: 0; text-shadow: 1px 1px 0px rgba(0,0,0,0.2); letter-spacing:-0.05em;">
+                💸 AI ROI Calc
+              </h3>
+              <p style="color: #333; font-family: 'Verdana', sans-serif; font-size: 0.82rem; line-height: 1.4; margin: 10px 0;">
+                <strong>Calculadora de Retorno de Inversión y tiempo.</strong><br>
+                Descubrí cuánto ganás realmente automatizando tareas operativas de tu modelo de negocio de forma realista.
+              </p>
+              <a href="https://airoicalculator.vercel.app/" target="_blank" style="display: inline-block; margin-top: 10px; background: #c0c0c0; border-top: 3px solid #fff; border-left: 3px solid #fff; border-bottom: 3px solid #666; border-right: 3px solid #666; color: #000; padding: 8px 20px; font-family: 'Courier New', monospace; font-weight: 900; text-decoration: none;">
+                 ▶ CALCULAR
+              </a>
+           </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- BLOQUE 2 — EL STACK                                            -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+
+<section>
+
+  <!-- DEFINICIONES -->
+  <section>
+    <span class="glass-pill cyan"><i class="fa-solid fa-book"></i> CONCEPTOS CLAVE</span>
+    <h2>Tres conceptos que se confunden</h2>
+    <p style="color:var(--text-muted); font-size:0.95rem; margin-bottom:1.2rem; max-width: 900px; margin-left: auto; margin-right: auto;">Saber dónde está parado cada concepto evita confusión al momento de diseñar tu arquitectura.</p>
+    <table class="glass-card" style="font-size:0.82rem; max-width:1050px; margin:0 auto; text-align:left; width:100%;">
+      <tr style="color:var(--secondary);">
+        <th style="width:18%;"></th>
+        <th style="width:27%; text-align:center;">⚙️ Automatización</th>
+        <th style="width:27%; text-align:center;">🤖 Automatización con AI</th>
+        <th style="width:28%; text-align:center;">🧠 Agente IA</th>
+      </tr>
+      <tr>
+        <td style="color:var(--text-muted); padding:0.8rem;">Definición</td>
+        <td style="text-align:center; padding:0.8rem;">Ejecuta tareas predefinidas con reglas fijas</td>
+        <td style="text-align:center; padding:0.8rem;">Llama a un LLM via API en uno o más pasos</td>
+        <td style="text-align:center; padding:0.8rem;">Realiza tareas no-determinísticas de forma autónoma</td>
+      </tr>
+      <tr style="background:rgba(255,255,255,0.03);">
+        <td style="color:var(--text-muted); padding:0.8rem;">Base lógica</td>
+        <td style="text-align:center; padding:0.8rem;">Lógica booleana (if/then)</td>
+        <td style="text-align:center; padding:0.8rem;">Booleana + razonamiento flexible</td>
+        <td style="text-align:center; padding:0.8rem;">Razonamiento + autonomía</td>
+      </tr>
+      <tr>
+        <td style="color:var(--text-muted); padding:0.8rem;">Fortaleza</td>
+        <td style="text-align:center; color:var(--green); padding:0.8rem;">Rápido, confiable, predecible</td>
+        <td style="text-align:center; color:var(--green); padding:0.8rem;">Maneja complejidad y reconocimiento de patrones</td>
+        <td style="text-align:center; color:var(--green); padding:0.8rem;">Adaptable a variables nuevas, razona como humano</td>
+      </tr>
+      <tr style="background:rgba(255,255,255,0.03);">
+        <td style="color:var(--text-muted); padding:0.8rem;">Debilidad</td>
+        <td style="text-align:center; color:var(--red); padding:0.8rem;">No se adapta. Solo hace lo que fue programado.</td>
+        <td style="text-align:center; color:var(--red); padding:0.8rem;">Más difícil de depurar e interpretar</td>
+        <td style="text-align:center; color:var(--red); padding:0.8rem;">Menos predecible, puede producir resultados inesperados</td>
+      </tr>
+      <tr>
+        <td style="color:var(--text-muted); padding:0.8rem;">Ejemplo</td>
+        <td style="text-align:center; font-size:0.78rem; color:var(--text-muted); padding:0.8rem;">Notificación en Slack cada vez que entra un lead</td>
+        <td style="text-align:center; font-size:0.78rem; color:var(--text-muted); padding:0.8rem;">Clasificar y puntuar cada lead con un LLM</td>
+        <td style="text-align:center; font-size:0.78rem; color:var(--text-muted); padding:0.8rem;">Investigar el lead, actualizar el CRM y redactar el email de seguimiento</td>
+      </tr>
+    </table>
+    <div class="highlight-box cyan" style="max-width:1050px; margin:1.2rem auto 0; font-size:0.9rem;">
+      En esta clase nos enfocamos en construir <strong>Automatización con AI y comportamiento de agente</strong>.
+    </div>
+  </section>
+
+  <!-- SLIDE 1: Capas del sistema -->
+  <section>
+    <span class="glass-pill cyan"><i class="fa-solid fa-layer-group"></i> BLOQUE 2 · 25 MIN</span>
+    <h2>El stack del <span class="text-gradient">constructor</span></h2>
+    <p style="font-size:0.88rem; color:var(--text-muted); max-width:1000px; margin:0 auto 0.7rem;">
+      6 capas. Para cada caso elegís qué herramienta usar en cada una. No hace falta dominarlas todas — sí entender <strong>qué problema resuelve cada capa</strong>.
+    </p>
+
+    <div style="max-width:1280px; margin:0 auto; display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.55rem;">
+
+      <div class="glass-card fragment" style="padding:0.9rem 1rem; margin:0; border-top:3px solid var(--primary); display:flex; flex-direction:column; gap:0.4rem;">
+        <div>
+          <div style="font-size:1.45rem; margin-bottom:0.15rem;">🧠</div>
+          <strong style="color:#e2cbff; font-size:1.05rem; display:block; line-height:1.2;">Cerebro</strong>
+          <div style="font-size:0.75rem; color:var(--secondary); margin-top:0.15rem; font-weight:600;">El LLM que razona</div>
+        </div>
+        <p style="font-size:0.75rem; color:var(--text-muted); margin:0; line-height:1.45; flex:1;">Recibe contexto, genera respuestas, toma decisiones. La elección define costo y calidad.</p>
+        <div style="display:flex; gap:0.25rem; flex-wrap:wrap; margin-top:0.2rem;">
+          <span class="glass-pill" style="margin:0; font-size:0.65rem; padding:0.15rem 0.5rem; text-transform:none;">Claude</span>
+          <span class="glass-pill" style="margin:0; font-size:0.65rem; padding:0.15rem 0.5rem; text-transform:none;">GPT</span>
+          <span class="glass-pill" style="margin:0; font-size:0.65rem; padding:0.15rem 0.5rem; text-transform:none;">Gemini</span>
+          <span class="glass-pill" style="margin:0; font-size:0.65rem; padding:0.15rem 0.5rem; text-transform:none;">DeepSeek</span>
+        </div>
+      </div>
+
+      <div class="glass-card fragment" style="padding:0.9rem 1rem; margin:0; border-top:3px solid var(--secondary); display:flex; flex-direction:column; gap:0.4rem;">
+        <div>
+          <div style="font-size:1.45rem; margin-bottom:0.15rem;">📖</div>
+          <strong style="color:var(--secondary); font-size:1.05rem; display:block; line-height:1.2;">Base de Conocimiento</strong>
+          <div style="font-size:0.75rem; color:var(--secondary); margin-top:0.15rem; font-weight:600;">La biblioteca · RAG la consulta</div>
+        </div>
+        <p style="font-size:0.75rem; color:var(--text-muted); margin:0; line-height:1.45; flex:1;">Tus documentos, FAQs y manuales. <strong>RAG</strong> es el mecanismo que busca ahí antes de responder. También maneja <strong>memoria</strong> persistente del usuario entre sesiones.</p>
+        <div style="display:flex; gap:0.25rem; flex-wrap:wrap; margin-top:0.2rem;">
+          <span class="glass-pill cyan" style="margin:0; font-size:0.65rem; padding:0.15rem 0.5rem; text-transform:none;">NotebookLM</span>
+          <span class="glass-pill cyan" style="margin:0; font-size:0.65rem; padding:0.15rem 0.5rem; text-transform:none;">File Search</span>
+          <span class="glass-pill cyan" style="margin:0; font-size:0.65rem; padding:0.15rem 0.5rem; text-transform:none;">Supabase</span>
+          <span class="glass-pill cyan" style="margin:0; font-size:0.65rem; padding:0.15rem 0.5rem; text-transform:none;">Pinecone</span>
+        </div>
+      </div>
+
+      <div class="glass-card fragment" style="padding:0.9rem 1rem; margin:0; border-top:3px solid var(--green); display:flex; flex-direction:column; gap:0.4rem;">
+        <div>
+          <div style="font-size:1.45rem; margin-bottom:0.15rem;">🔌</div>
+          <strong style="color:var(--green); font-size:1.05rem; display:block; line-height:1.2;">Conectividad</strong>
+          <div style="font-size:0.75rem; color:var(--secondary); margin-top:0.15rem; font-weight:600;">MCP · acceso a tools externas</div>
+        </div>
+        <p style="font-size:0.75rem; color:var(--text-muted); margin:0; line-height:1.45; flex:1;">La plomería que conecta el agente con apps reales: Calendar, Drive, Slack, GitHub, tu CRM.</p>
+        <div style="display:flex; gap:0.25rem; flex-wrap:wrap; margin-top:0.2rem;">
+          <span class="glass-pill green" style="margin:0; font-size:0.65rem; padding:0.15rem 0.5rem; text-transform:none;">+10.000 servers</span>
+          <span class="glass-pill green" style="margin:0; font-size:0.65rem; padding:0.15rem 0.5rem; text-transform:none;">Linux Foundation</span>
+        </div>
+      </div>
+
+      <div class="glass-card fragment" style="padding:0.9rem 1rem; margin:0; border-top:3px solid var(--accent); display:flex; flex-direction:column; gap:0.4rem;">
+        <div>
+          <div style="font-size:1.45rem; margin-bottom:0.15rem;">📓</div>
+          <strong style="color:var(--accent); font-size:1.05rem; display:block; line-height:1.2;">Capacidades</strong>
+          <div style="font-size:0.75rem; color:var(--secondary); margin-top:0.15rem; font-weight:600;">Skills · cómo usar lo que tiene</div>
+        </div>
+        <p style="font-size:0.75rem; color:var(--text-muted); margin:0; line-height:1.45; flex:1;">Instructivos que Claude carga on-demand. <strong>MCP da acceso, Skills enseña el procedimiento.</strong></p>
+        <div style="display:flex; gap:0.25rem; flex-wrap:wrap; margin-top:0.2rem;">
+          <span class="glass-pill amber" style="margin:0; font-size:0.65rem; padding:0.15rem 0.5rem; text-transform:none;">Anthropic Skills</span>
+          <span class="glass-pill amber" style="margin:0; font-size:0.65rem; padding:0.15rem 0.5rem; text-transform:none;">agentskills.io</span>
+        </div>
+      </div>
+
+      <div class="glass-card fragment" style="padding:0.9rem 1rem; margin:0; border-top:3px solid var(--red); display:flex; flex-direction:column; gap:0.4rem;">
+        <div>
+          <div style="font-size:1.45rem; margin-bottom:0.15rem;">👤</div>
+          <strong style="color:#fca5a5; font-size:1.05rem; display:block; line-height:1.2;">HITL + Guardrails</strong>
+          <div style="font-size:0.75rem; color:var(--secondary); margin-top:0.15rem; font-weight:600;">Human-in-the-Loop · límites</div>
+        </div>
+        <p style="font-size:0.75rem; color:var(--text-muted); margin:0; line-height:1.45; flex:1;">Los límites del agente: qué NO puede decir/hacer (guardrails) y cuándo el humano decide (HITL). Define el riesgo del sistema.</p>
+        <div style="display:flex; gap:0.25rem; flex-wrap:wrap; margin-top:0.2rem;">
+          <span class="glass-pill red" style="margin:0; font-size:0.65rem; padding:0.15rem 0.5rem; text-transform:none;">Chatwoot</span>
+          <span class="glass-pill red" style="margin:0; font-size:0.65rem; padding:0.15rem 0.5rem; text-transform:none;">Slack</span>
+          <span class="glass-pill red" style="margin:0; font-size:0.65rem; padding:0.15rem 0.5rem; text-transform:none;">Email</span>
+        </div>
+      </div>
+
+      <div class="glass-card fragment" style="padding:0.9rem 1rem; margin:0; border-top:3px solid var(--text-muted); background:rgba(255,255,255,0.015); display:flex; flex-direction:column; gap:0.4rem;">
+        <div>
+          <div style="font-size:1.45rem; margin-bottom:0.15rem;">⚙️</div>
+          <strong style="color:var(--text-main); font-size:1.05rem; display:block; line-height:1.2;">Orquestador</strong>
+          <div style="font-size:0.75rem; color:var(--secondary); margin-top:0.15rem; font-weight:600;">Donde armás el flujo</div>
+        </div>
+        <p style="font-size:0.75rem; color:var(--text-muted); margin:0; line-height:1.45; flex:1;">Conecta las 5 capas anteriores en un flujo ejecutable. <span style="color:#e2cbff; font-size:0.7rem;">📦 <strong>Plugins</strong> = Skills + MCP + comandos en un solo instalable.</span></p>
+        <div style="display:flex; gap:0.25rem; flex-wrap:wrap; margin-top:0.2rem;">
+          <span class="glass-pill" style="margin:0; font-size:0.65rem; padding:0.15rem 0.5rem; text-transform:none; background:rgba(255,255,255,0.05);">n8n</span>
+          <span class="glass-pill" style="margin:0; font-size:0.65rem; padding:0.15rem 0.5rem; text-transform:none; background:rgba(255,255,255,0.05);">Claude Cowork</span>
+          <span class="glass-pill" style="margin:0; font-size:0.65rem; padding:0.15rem 0.5rem; text-transform:none; background:rgba(255,255,255,0.05);">Antigravity</span>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="highlight-box fragment cyan" style="max-width:1280px; margin:0.8rem auto 0; font-size:0.82rem;">
+      <strong>El criterio:</strong> arrancás siempre por el Cerebro (qué modelo) y el Orquestador (dónde lo armás). El resto de capas se agregan solo cuando el caso las pide — no antes.
+    </div>
+  </section>
+
+  <!-- SLIDE 2: IDEs vs Drag & Drop -->
+  <section>
+    <span class="glass-pill cyan"><i class="fa-solid fa-code-branch"></i> CONSTRUCTOR · 2 CAMINOS</span>
+    <h2>IDEs agénticos <span class="text-gradient">vs. Drag &amp; Drop</span></h2>
+    <p style="font-size:0.92rem; color:var(--text-muted); max-width:1000px; margin:0 auto 1rem;">
+      Dos formas distintas de construir el mismo sistema. La elección depende de tu perfil y del producto final.
+    </p>
+    <div class="grid-2" style="max-width:1180px; gap:1.4rem; margin:0 auto;">
+      <!-- IDEs -->
+      <div class="glass-card" style="border-top:4px solid var(--secondary); padding:1.3rem; text-align:left; margin:0;">
+        <h4 style="color:var(--secondary); margin-bottom:0.6rem; font-size:1rem;"><i class="fa-solid fa-terminal"></i> IDEs agénticos</h4>
+        <p style="font-size:0.82rem; color:var(--text-muted); margin:0 0 0.7rem;">
+          El agente escribe el código con vos. Para construir producto, apps, prototipos visuales o automatizaciones con código.
+        </p>
+        <div style="display:flex; flex-wrap:wrap; gap:0.35rem; margin-bottom:0.7rem;">
+          <span class="glass-pill cyan" style="margin:0; font-size:0.7rem; padding:0.2rem 0.6rem; text-transform:none;">Claude Code</span>
+          <span class="glass-pill cyan" style="margin:0; font-size:0.7rem; padding:0.2rem 0.6rem; text-transform:none;">Claude Cowork</span>
+          <span class="glass-pill cyan" style="margin:0; font-size:0.7rem; padding:0.2rem 0.6rem; text-transform:none;">Cursor</span>
+          <span class="glass-pill cyan" style="margin:0; font-size:0.7rem; padding:0.2rem 0.6rem; text-transform:none;">Antigravity</span>
+          <span class="glass-pill cyan" style="margin:0; font-size:0.7rem; padding:0.2rem 0.6rem; text-transform:none;">Lovable</span>
+          <span class="glass-pill cyan" style="margin:0; font-size:0.7rem; padding:0.2rem 0.6rem; text-transform:none;">Google AI Studio</span>
+        </div>
+        <ul class="premium-list" style="font-size:0.82rem;">
+          <li><i class="fa-solid fa-check" style="color:var(--secondary);"></i> <strong>Code-first:</strong> interfaz basada en texto, el agente genera y edita código en tu entorno.</li>
+          <li><i class="fa-solid fa-check" style="color:var(--secondary);"></i> Máxima flexibilidad para UI/UX, dashboards, web apps y scripts complejos.</li>
+          <li><i class="fa-solid fa-check" style="color:var(--secondary);"></i> Infraestructura real, código versionable y dependencias (Python/Node).</li>
+        </ul>
+      </div>
+      <!-- Drag & Drop -->
+      <div class="glass-card" style="border-top:4px solid var(--accent); padding:1.3rem; text-align:left; margin:0;">
+        <h4 style="color:var(--accent); margin-bottom:0.6rem; font-size:1rem;"><i class="fa-solid fa-diagram-project"></i> Drag &amp; Drop</h4>
+        <p style="font-size:0.82rem; color:var(--text-muted); margin:0 0 0.7rem;">
+          Construís el flujo visualmente — nodos y conexiones. Orquestación potente para datos y APIs.
+        </p>
+        <div style="display:flex; flex-wrap:wrap; gap:0.35rem; margin-bottom:0.7rem;">
+          <span class="glass-pill amber" style="margin:0; font-size:0.7rem; padding:0.2rem 0.6rem; text-transform:none;">n8n</span>
+          <span class="glass-pill amber" style="margin:0; font-size:0.7rem; padding:0.2rem 0.6rem; text-transform:none;">Make</span>
+          <span class="glass-pill amber" style="margin:0; font-size:0.7rem; padding:0.2rem 0.6rem; text-transform:none;">Zapier</span>
+        </div>
+        <ul class="premium-list" style="font-size:0.82rem;">
+          <li><i class="fa-solid fa-check" style="color:var(--accent);"></i> <strong>Visual-first:</strong> lógica a través de nodos interconectados (low-code).</li>
+          <li><i class="fa-solid fa-check" style="color:var(--accent);"></i> Control total y escalabilidad: permite escribir JavaScript / Python dentro de los nodos (ej. n8n).</li>
+          <li><i class="fa-solid fa-check" style="color:var(--accent);"></i> Ideal para automatizaciones de negocio, ecosistemas de apps, APIs y workflows programados.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="highlight-box cyan" style="max-width:1180px; margin:1rem auto 0; font-size:0.88rem;">
+      <strong>Tip:</strong> hoy se combinan. n8n para el flujo de orquestación + Claude Cowork para el equipo de agentes con skills. Para los live builds de hoy vamos a usar n8n (RAG) y Claude Cowork (agentes).
+    </div>
+  </section>
+
+  <!-- SLIDE: POR QUÉ N8N -->
+  <section>
+    <span class="glass-pill cyan"><i class="fa-solid fa-scale-balanced"></i> ORQUESTADORES · CRITERIO</span>
+    <h2>¿Por qué <span class="text-gradient">n8n</span> y no Make o Zapier?</h2>
+    <p style="color:var(--text-muted); font-size:0.95rem; max-width:900px; margin:0 auto 1.2rem;">El criterio no es cuál tiene más features — es cuál da el control necesario para RAG, HITL y multiagente.</p>
+    <div class="glass-card" style="max-width:1050px; margin:0 auto; padding:1.2rem 1.5rem; overflow:hidden;">
+      <table style="width:100%; font-size:0.82rem; text-align:left;">
+        <tr style="color:var(--secondary);">
+          <th style="padding:0.6rem 0.8rem; width:22%;">Plataforma</th>
+          <th style="padding:0.6rem 0.8rem; width:14%; text-align:center;">Curva</th>
+          <th style="padding:0.6rem 0.8rem; width:32%;">IA / RAG nativo</th>
+          <th style="padding:0.6rem 0.8rem; width:18%; text-align:center;">Costo</th>
+          <th style="padding:0.6rem 0.8rem; width:14%; text-align:center;">Score</th>
+        </tr>
+        <tr style="background:rgba(0,242,254,0.06); border-top:1px solid var(--glass-border);">
+          <td style="padding:0.65rem 0.8rem; font-weight:700; color:var(--secondary);">n8n <span style="font-size:0.7rem; color:var(--accent);">⭐ Recomendado</span></td>
+          <td style="padding:0.65rem 0.8rem; text-align:center;">Media-Alta</td>
+          <td style="padding:0.65rem 0.8rem;">Excelente. Nodos nativos de AI Agent, memoria y LLMs. Self-hosted gratis.</td>
+          <td style="padding:0.65rem 0.8rem; text-align:center;">Gratis / Cloud $24/mes</td>
+          <td style="padding:0.65rem 0.8rem; text-align:center; font-weight:800; color:var(--green);">10/10</td>
+        </tr>
+        <tr style="border-top:1px solid var(--glass-border);">
+          <td style="padding:0.65rem 0.8rem; font-weight:700;">Make.com</td>
+          <td style="padding:0.65rem 0.8rem; text-align:center;">Baja</td>
+          <td style="padding:0.65rem 0.8rem;">Buena. Visual potente, HTTP calls para RAG complejo.</td>
+          <td style="padding:0.65rem 0.8rem; text-align:center;">Desde $9/mes</td>
+          <td style="padding:0.65rem 0.8rem; text-align:center; font-weight:800; color:var(--accent);">7/10</td>
+        </tr>
+        <tr style="background:rgba(255,255,255,0.02); border-top:1px solid var(--glass-border);">
+          <td style="padding:0.65rem 0.8rem; font-weight:700;">Zapier</td>
+          <td style="padding:0.65rem 0.8rem; text-align:center;">Nula</td>
+          <td style="padding:0.65rem 0.8rem;">Básica. No escala para multiagente ni RAG real.</td>
+          <td style="padding:0.65rem 0.8rem; text-align:center;">Desde $20/mes</td>
+          <td style="padding:0.65rem 0.8rem; text-align:center; font-weight:800; color:var(--red);">4/10</td>
+        </tr>
+      </table>
+    </div>
+    <div class="highlight-box cyan" style="max-width:1050px; margin:1.2rem auto 0; font-size:0.9rem;">
+      <strong>La regla:</strong> Zapier para automatizaciones simples. Make cuando el equipo necesita algo visual con menos curva. n8n cuando construís RAG, HITL, lógica de branching compleja o multiagente — que es todo lo de esta clase.
+    </div>
+  </section>
+
+  <section>
+
+    <span class="glass-pill cyan"><i class="fa-solid fa-brain"></i> SKILLS</span>
+
+    <h2>Skills — <span class="text-gradient">empleados digitales cargables</span></h2>
+
+    <p style="font-size:0.95rem; color:var(--text-muted); max-width:980px; margin:0.4rem auto 0.9rem;">
+
+      Una Skill es <strong style="color:var(--secondary);">una carpeta</strong> con instrucciones, scripts y ejemplos que Claude <em>carga sola cuando la necesita</em>. No vos.
+
+    </p>
+
+    <div class="grid-2" style="max-width:1180px; margin:0 auto; gap:1rem; align-items:stretch;">
+
+      <div class="fragment">
+
+        <pre class="glass-code" style="font-size:0.74rem; margin:0; line-height:1.55;"><code style="color:#f8fafc;"><span style="color:#94a3b8;"># Estructura mínima</span>
+mi-skill/
+├── <span style="color:#00f2fe;">SKILL.md</span>      <span style="color:#94a3b8;"># obligatorio</span>
+├── scripts/        <span style="color:#94a3b8;"># opcional</span>
+└── resources/      <span style="color:#94a3b8;"># opcional</span>
+
+<span style="color:#fcd34d;">---</span>
+<span style="color:#e2cbff;">name:</span> scoring-leads-notebooklm
+<span style="color:#e2cbff;">description:</span> <span style="color:#86efac;">"Puntúa un lead cruzando
+  datos del CRM contra cierres históricos.
+  Usar cuando llega un lead nuevo."</span>
+<span style="color:#fcd34d;">---</span>
+
+Cuando recibas un lead:
+1. Leé datos del CRM (tool: notion_query)
+2. Compará contra el notebook (notebooklm)
+3. Score 0-100 + razones + próxima acción</code></pre>
+
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:0.7rem;">
+
+        <div class="glass-card fragment" style="padding:0.95rem 1.1rem; border-top:4px solid var(--red);">
+
+          <h4 style="color:#fca5a5; margin:0 0 0.4rem; font-size:0.88rem;">❌ Prompt monolítico</h4>
+
+          <ul class="premium-list" style="font-size:0.76rem; margin:0;">
+
+            <li><i class="fa-solid fa-xmark" style="color:var(--red);"></i> Todo en un System Prompt de 3.000 palabras</li>
+
+            <li><i class="fa-solid fa-xmark" style="color:var(--red);"></i> Actualizar una parte rompe el resto</li>
+
+            <li><i class="fa-solid fa-xmark" style="color:var(--red);"></i> No se puede compartir sin copy-paste</li>
+
+          </ul>
+
+        </div>
+
+        <div class="glass-card fragment" style="padding:0.95rem 1.1rem; border-top:4px solid var(--green);">
+
+          <h4 style="color:var(--green); margin:0 0 0.4rem; font-size:0.88rem;">✅ Skills modulares</h4>
+
+          <ul class="premium-list" style="font-size:0.76rem; margin:0;">
+
+            <li><i class="fa-solid fa-check" style="color:var(--green);"></i> <strong>Model-invoked:</strong> Claude decide cuándo cargarla</li>
+
+            <li><i class="fa-solid fa-check" style="color:var(--green);"></i> Versionables, compartibles, open-source</li>
+
+            <li><i class="fa-solid fa-check" style="color:var(--green);"></i> Estándar abierto (agentskills.io · Dic 2025)</li>
+
+          </ul>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <div class="highlight-box fragment amber" style="max-width:1180px; margin:0.85rem auto 0; font-size:0.86rem;">
+
+      <strong>⚡ La clave:</strong> el <code style="background:rgba(0,0,0,0.3);padding:0.1rem 0.35rem;border-radius:4px;">description</code> es el <em>trigger</em>. Claude escanea las descripciones de tus skills y carga solo las relevantes. Buena descripción = skill que se usa. Mala = skill que duerme.
+
+    </div>
+
+  </section>
+
+
+
+  <!-- GLOSARIO INSERCIÓN -->
+  <section>
+
+    <span class="glass-pill cyan"><i class="fa-solid fa-cubes"></i> VOCABULARIO</span>
+
+    <h2>Los ladrillos del agente</h2>
+
+    <p style="font-size:0.9rem; color:var(--text-muted); max-width:880px; margin:0 auto 0.8rem;">
+
+      Vocabulario rápido. Cada concepto, su metáfora.
+
+    </p>
+
+    <div class="grid-3" style="max-width:1220px; margin:0 auto 0.7rem; gap:0.8rem; align-items:stretch;">
+
+      <div class="glass-card fragment" style="padding:0.95rem; text-align:left; border-top:4px solid var(--primary);">
+
+        <h4 style="color:#e2cbff; margin:0 0 0.5rem; font-size:0.9rem;">🧠 Fundacionales</h4>
+
+        <div style="font-size:0.72rem; line-height:1.5; color:var(--text-muted);">
+
+          <p style="margin:0 0 0.35rem;"><strong style="color:var(--text-main);">🎙️ Prompt</strong> · la voz del turno</p>
+
+          <p style="margin:0 0 0.35rem;"><strong style="color:var(--text-main);">🧬 System Prompt</strong> · el ADN/rol</p>
+
+          <p style="margin:0 0 0.35rem;"><strong style="color:var(--text-main);">👁️ Contexto</strong> · lo que ve en este momento</p>
+
+          <p style="margin:0 0 0.35rem;"><strong style="color:var(--text-main);">💾 Memoria</strong> · lo que recuerda <em>entre sesiones</em> — preferencias, historial de usuario</p>
+
+          <p style="margin:0;"><strong style="color:var(--text-main);">🔥 Token</strong> · la unidad de pago</p>
+
+        </div>
+
+      </div>
+
+      <div class="glass-card fragment" style="padding:0.95rem; text-align:left; border-top:4px solid var(--secondary);">
+
+        <h4 style="color:var(--secondary); margin:0 0 0.5rem; font-size:0.9rem;">📚 Base de Conocimiento</h4>
+
+        <div style="font-size:0.72rem; line-height:1.5; color:var(--text-muted);">
+
+          <p style="margin:0 0 0.35rem;"><strong style="color:var(--text-main);">📖 Knowledge Base</strong> · la biblioteca — tus documentos, FAQs, manuales</p>
+
+          <p style="margin:0 0 0.35rem;"><strong style="color:var(--text-main);">🔍 RAG</strong> · ir a la biblioteca <em>antes</em> de responder — stateless, por consulta</p>
+
+        </div>
+
+        <div style="margin-top:0.55rem; padding:0.4rem 0.6rem; background:rgba(239,68,68,0.07); border-left:2px solid rgba(239,68,68,0.5); border-radius:0 6px 6px 0; font-size:0.65rem; color:var(--text-muted); line-height:1.4;">
+
+          <strong style="color:#fca5a5;">⚠️ RAG ≠ Memoria:</strong> RAG busca docs cada vez, no recuerda al usuario entre conversaciones. Son capas distintas.
+
+        </div>
+
+      </div>
+
+      <div class="glass-card fragment" style="padding:0.95rem; text-align:left; border-top:4px solid var(--red);">
+
+        <h4 style="color:#fca5a5; margin:0 0 0.5rem; font-size:0.9rem;">🛡️ Límites y control</h4>
+
+        <div style="font-size:0.72rem; line-height:1.5; color:var(--text-muted);">
+
+          <p style="margin:0 0 0.35rem;"><strong style="color:var(--text-main);">⚠️ Alucinación</strong> · inventar con cara seria</p>
+
+          <p style="margin:0 0 0.35rem;"><strong style="color:var(--text-main);">🚧 Guardrails</strong> · lo que NO puede decir/hacer</p>
+
+          <p style="margin:0;"><strong style="color:var(--text-main);">👤 HITL</strong> · permiso humano en lo crítico</p>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <div class="grid-3" style="max-width:1220px; margin:0 auto 0.7rem; gap:0.8rem; align-items:stretch;">
+
+      <div class="glass-card fragment" style="padding:0.95rem; text-align:left; border-top:4px solid var(--accent);">
+
+        <h4 style="color:var(--accent); margin:0 0 0.5rem; font-size:0.9rem;">🙌 Acción</h4>
+
+        <div style="font-size:0.72rem; line-height:1.5; color:var(--text-muted);">
+
+          <p style="margin:0 0 0.3rem;"><strong style="color:var(--text-main);">🎯 Agencia</strong> · elige los pasos solo</p>
+
+          <p style="margin:0;"><strong style="color:var(--text-main);">✋ Tools</strong> · las manos (funciones que ejecuta)</p>
+
+        </div>
+
+      </div>
+
+      <div class="glass-card fragment" style="padding:0.95rem; text-align:left; border-top:4px solid var(--green);">
+
+        <h4 style="color:var(--green); margin:0 0 0.5rem; font-size:0.9rem;">🔌 Conectividad &amp; Extensiones</h4>
+
+        <div style="font-size:0.72rem; line-height:1.5; color:var(--text-muted);">
+
+          <p style="margin:0 0 0.3rem;"><strong style="color:var(--text-main);">📞 API</strong> · teléfono entre programas</p>
+
+          <p style="margin:0 0 0.3rem;"><strong style="color:var(--text-main);">🕸️ MCP</strong> · plomería universal — conecta el agente a tools externas</p>
+
+          <p style="margin:0;"><strong style="color:var(--text-main);">📓 Skills</strong> · instructivo que carga on-demand — <em>cómo</em> usar las tools</p>
+
+        </div>
+
+      </div>
+
+      <div class="glass-card fragment" style="padding:0.95rem; text-align:left; border-top:4px solid var(--primary);">
+
+        <h4 style="color:#e2cbff; margin:0 0 0.5rem; font-size:0.9rem;">📦 Plugins <span style="font-size:0.6rem; background:rgba(138,43,226,0.25); border:1px solid rgba(138,43,226,0.5); padding:0.1rem 0.4rem; border-radius:4px; margin-left:0.3rem;">Nuevo · Ene 2026</span></h4>
+
+        <div style="font-size:0.72rem; line-height:1.5; color:var(--text-muted);">
+
+          <p style="margin:0 0 0.3rem;"><strong style="color:var(--text-main);">Skills + MCP + comandos</strong> empaquetados en un solo instalable. El "empleado digital" terminado.</p>
+
+          <p style="margin:0; font-size:0.65rem; color:var(--text-muted);">Ej: Plugin Legal = Skill NDA + MCP Docs + /triage-contrato + sub-agente de riesgo</p>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <div class="glass-card fragment" style="max-width:1100px; margin:0 auto; padding:0.7rem 1.2rem; border:1px solid rgba(0,242,254,0.3); background:linear-gradient(135deg, rgba(0,242,254,0.05), rgba(138,43,226,0.05));">
+
+      <p style="margin:0; font-size:0.92rem; line-height:1.5; color:var(--text-main); text-align:center;">
+
+        💡 <strong style="color:#e2cbff;">LLM piensa</strong>
+
+        <span style="color:var(--text-muted);"> + </span>
+
+        <strong style="color:var(--secondary);">Knowledge Base sabe</strong>
+
+        <span style="color:var(--text-muted);"> + </span>
+
+        <strong style="color:var(--secondary);">RAG recupera</strong>
+
+        <span style="color:var(--text-muted);"> + </span>
+
+        <strong style="color:var(--accent);">Tools actúa</strong>
+
+        <span style="color:var(--text-muted);"> + </span>
+
+        <strong style="color:#fcd34d;">Skills sabe cómo</strong>
+
+        <span style="color:var(--text-muted);"> + </span>
+
+        <strong style="color:var(--green);">MCP conecta</strong>
+
+        <span style="color:var(--text-muted);"> + </span>
+
+        <strong style="color:#e2cbff;">Plugins empaqueta todo</strong>
+
+      </p>
+
+    </div>
+
+  </section>
+
+  <section>
+
+    <span class="glass-pill green"><i class="fa-solid fa-building-columns"></i> AIOS · LAS 4 C</span>
+
+    <h2>La Arquitectura del AIOS: <span class="text-gradient">Las 4 C</span></h2>
+
+    <p style="font-size:1.05rem; color:var(--text-muted); max-width:950px; margin:0 auto 1.2rem;">
+
+      Ya conocés las piezas sueltas. Ahora: <strong style="color:var(--secondary);">cómo se ensamblan en un sistema</strong> que funcione como un equipo real. El AIOS se construye sobre 4 pilares, en este orden.
+
+    </p>
+
+    <div class="grid-4" style="max-width:1220px; margin:0 auto; gap:1rem; align-items:stretch;">
+
+      <!-- C1: Contexto -->
+
+      <div class="glass-card fragment" style="padding:1.2rem; text-align:left; border-top:4px solid var(--primary); position:relative;">
+
+        <div style="position:absolute; top:0.6rem; right:0.7rem; font-size:0.62rem; color:#e2cbff; background:rgba(138,43,226,0.2); border:1px solid rgba(138,43,226,0.4); padding:0.15rem 0.5rem; border-radius:6px; font-weight:600;">PASO 1</div>
+
+        <div style="font-size:2rem; margin-bottom:0.5rem;">🧭</div>
+
+        <h4 style="color:#e2cbff; font-size:1rem; margin:0 0 0.4rem;">Contexto</h4>
+
+        <p style="font-size:0.78rem; color:var(--secondary); margin:0 0 0.5rem; font-style:italic;">¿Quién sos y qué importa?</p>
+
+        <p style="font-size:0.78rem; color:var(--text-muted); margin:0; line-height:1.45;">
+
+          Archivos con tu identidad de negocio, prioridades, tono de voz y lo que vendés. Carpetas como <code style="background:rgba(0,0,0,0.3);padding:0.1rem 0.3rem;border-radius:3px;font-size:0.7rem;">about-business/</code> y <code style="background:rgba(0,0,0,0.3);padding:0.1rem 0.3rem;border-radius:3px;font-size:0.7rem;">priorities/</code> que hacen que el agente responda como un miembro más del equipo.
+
+        </p>
+
+      </div>
+
+      <!-- C2: Conexiones -->
+
+      <div class="glass-card fragment" style="padding:1.2rem; text-align:left; border-top:4px solid var(--secondary); position:relative;">
+
+        <div style="position:absolute; top:0.6rem; right:0.7rem; font-size:0.62rem; color:var(--secondary); background:rgba(0,242,254,0.1); border:1px solid rgba(0,242,254,0.3); padding:0.15rem 0.5rem; border-radius:6px; font-weight:600;">PASO 2</div>
+
+        <div style="font-size:2rem; margin-bottom:0.5rem;">🔌</div>
+
+        <h4 style="color:var(--secondary); font-size:1rem; margin:0 0 0.4rem;">Conexiones</h4>
+
+        <p style="font-size:0.78rem; color:var(--secondary); margin:0 0 0.5rem; font-style:italic;">¿A qué tiene acceso?</p>
+
+        <p style="font-size:0.78rem; color:var(--text-muted); margin:0; line-height:1.45;">
+
+          La IA sola no tiene tus datos. Conectala a tus herramientas diarias vía <strong>MCP servers</strong> o APIs: ClickUp, Slack, Google Workspace, tu CRM, tu base de clientes.
+
+        </p>
+        <p style="font-size:0.72rem; color:var(--red); margin:0.5rem 0 0; line-height:1.4;">
+          <strong>⚠️ Seguridad:</strong> prompt injection vía MCP es un riesgo real. Nunca conectes servers MCP de fuentes que no auditaste.
+        </p>
+
+      </div>
+
+      <!-- C3: Capacidades -->
+
+      <div class="glass-card fragment" style="padding:1.2rem; text-align:left; border-top:4px solid var(--accent); position:relative;">
+
+        <div style="position:absolute; top:0.6rem; right:0.7rem; font-size:0.62rem; color:var(--accent); background:rgba(245,158,11,0.15); border:1px solid rgba(245,158,11,0.4); padding:0.15rem 0.5rem; border-radius:6px; font-weight:600;">PASO 3</div>
+
+        <div style="font-size:2rem; margin-bottom:0.5rem;">📓</div>
+
+        <h4 style="color:var(--accent); font-size:1rem; margin:0 0 0.4rem;">Capacidades</h4>
+
+        <p style="font-size:0.78rem; color:var(--secondary); margin:0 0 0.5rem; font-style:italic;">¿Qué sabe hacer?</p>
+
+        <p style="font-size:0.78rem; color:var(--text-muted); margin:0; line-height:1.45;">
+
+          Skills reutilizables — SOPs escritos una sola vez. <em>"Cómo redactar y publicar en LinkedIn"</em>, <em>"cómo puntuar un lead"</em>. Archivos Markdown que el agente carga cuando los necesita.
+
+        </p>
+
+      </div>
+
+      <!-- C4: Cadencia -->
+
+      <div class="glass-card fragment" style="padding:1.2rem; text-align:left; border-top:4px solid var(--green); position:relative;">
+
+        <div style="position:absolute; top:0.6rem; right:0.7rem; font-size:0.62rem; color:var(--green); background:rgba(34,197,94,0.15); border:1px solid rgba(34,197,94,0.4); padding:0.15rem 0.5rem; border-radius:6px; font-weight:600;">PASO 4</div>
+
+        <div style="font-size:2rem; margin-bottom:0.5rem;">⏰</div>
+
+        <h4 style="color:var(--green); font-size:1rem; margin:0 0 0.4rem;">Cadencia</h4>
+
+        <p style="font-size:0.78rem; color:var(--secondary); margin:0 0 0.5rem; font-style:italic;">¿Cuándo trabaja solo?</p>
+
+        <p style="font-size:0.78rem; color:var(--text-muted); margin:0; line-height:1.45;">
+
+          El nivel más avanzado. Configurás <strong>rutinas en la nube</strong> o cron jobs para que el AIOS ejecute tareas mientras dormís o tenés el ordenador apagado.
+
+        </p>
+
+      </div>
+
+    </div>
+
+    <!-- Flow visual -->
+
+    <div class="step-flow" style="margin:1.2rem 0 0.8rem;">
+
+      <div class="step-node fragment primary" style="min-width:110px; padding:0.5rem 0.8rem;">
+
+        <strong style="font-size:0.8rem;">🧭 Contexto</strong>
+
+      </div>
+
+      <span class="step-arrow fragment"><i class="fa-solid fa-arrow-right"></i></span>
+
+      <div class="step-node fragment cyan" style="min-width:110px; padding:0.5rem 0.8rem;">
+
+        <strong style="font-size:0.8rem;">🔌 Conexiones</strong>
+
+      </div>
+
+      <span class="step-arrow fragment"><i class="fa-solid fa-arrow-right"></i></span>
+
+      <div class="step-node fragment amber" style="min-width:110px; padding:0.5rem 0.8rem;">
+
+        <strong style="font-size:0.8rem;">📓 Capacidades</strong>
+
+      </div>
+
+      <span class="step-arrow fragment"><i class="fa-solid fa-arrow-right"></i></span>
+
+      <div class="step-node fragment green" style="min-width:110px; padding:0.5rem 0.8rem;">
+
+        <strong style="font-size:0.8rem;">⏰ Cadencia</strong>
+
+      </div>
+
+    </div>
+
+    <div class="highlight-box fragment green" style="max-width:1180px; margin:0 auto; font-size:0.92rem;">
+
+      <strong>🔑 La regla de las 4 C:</strong> se implementan en orden. Sin <em>Contexto</em>, el agente no sabe quién sos. Sin <em>Conexiones</em>, no puede tocar tus herramientas. Sin <em>Capacidades</em>, repite errores. Y sin <em>Cadencia</em>, seguís dependiendo de abrir el chat manualmente. <strong style="color:var(--green);">En el live build que sigue, vamos a ver las 4 C en acción.</strong>
+
+    </div>
+
+  </section>
+
+</section>
+
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- BLOQUE 3 — LIVE BUILD 1: TRIAJE DE CORREOS                    -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+
+<section>
+  <section>
+    <span class="glass-pill"><i class="fa-solid fa-envelope-open-text"></i> BLOQUE 3 · DEMO · 15 MIN</span>
+    <h2>Triaje de <span class="text-gradient">Correos</span></h2>
+    <p style="font-size:1.05rem;color:var(--text-muted);margin-bottom:1.2rem;">Dos caminos según tu caso — el 40-60% del tiempo de soporte y ventas se gasta en leer emails para decidir qué contestar.</p>
+    <div class="grid-2" style="max-width:1050px; margin:0 auto 1.5rem; text-align:left;">
+      <div class="glass-card" style="border-top:4px solid var(--secondary);">
+        <h4 style="color:var(--secondary); margin-bottom:0.8rem;"><i class="fa-solid fa-desktop"></i> Claude Cowork</h4>
+        <p style="font-size:0.88rem; color:var(--text-muted); line-height:1.5; margin-bottom:0.8rem;">Al abrir la computadora, Claude Cowork procesa tu bandeja, categoriza y redacta borradores. Vos revisás y enviás.</p>
+        <ul class="premium-list" style="font-size:0.85rem;">
+          <li><i class="fa-solid fa-check" style="color:var(--secondary);"></i> Curva de aprendizaje mínima — sin código</li>
+          <li><i class="fa-solid fa-check" style="color:var(--secondary);"></i> Copilot puro — el humano siempre tiene control</li>
+          <li><i class="fa-solid fa-xmark" style="color:var(--red);"></i> Requiere que alguien abra la computadora</li>
+        </ul>
+      </div>
+      <div class="glass-card" style="border-top:4px solid var(--accent);">
+        <h4 style="color:var(--accent); margin-bottom:0.8rem;"><i class="fa-brands fa-google"></i> Gemini Workspace</h4>
+        <p style="font-size:0.88rem; color:var(--text-muted); line-height:1.5; margin-bottom:0.8rem;">Aprovecha el ecosistema nativo de Google. Usas Gemini integrado en Gmail para procesar, categorizar y responder tu bandeja.</p>
+        <ul class="premium-list" style="font-size:0.85rem;">
+          <li><i class="fa-solid fa-check" style="color:var(--accent);"></i> Acceso directo a tu Drive, Docs y Calendar</li>
+          <li><i class="fa-solid fa-check" style="color:var(--accent);"></i> Cero setup — viene incorporado en la suite de Google</li>
+          <li><i class="fa-solid fa-xmark" style="color:var(--red);"></i> Menos flexibilidad para orquestar agentes complejos a medida</li>
+        </ul>
+      </div>
+    </div>
+    <div class="highlight-box cyan" style="max-width:1050px;margin:0 auto;font-size:0.95rem;">
+      <strong>Misma lógica del Live Build.</strong> El sistema clasifica el email, genera un draft contextualizado y lo deja en Borradores. El humano solo decide si enviar — elimina el 70% del trabajo de lectura y redacción. Los prompts están en los entregables de la clase.
+    </div>
+  </section>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- BLOQUE 4 — RAG: ARQUITECTURAS + LIVE BUILD                    -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+
+<section>
+
+  <!-- SLIDE 1: INTRO — hoja de ruta -->
+  <section>
+    <span class="glass-pill"><i class="fa-solid fa-hammer"></i> BLOQUE 4 · LIVE BUILD 2 · 45 MIN</span>
+    <h2 style="font-size:2.8rem;">3 Demos en Vivo:<br><span class="text-gradient">RAG + HITL en n8n</span></h2>
+    <div class="glass-card" style="max-width:1000px; margin:0 auto; padding:1.5rem;">
+      <table style="width:100%; font-size:0.95rem;">
+        <tr>
+          <th style="width:10%; text-align:center;">Min</th>
+          <th style="width:30%;">Demo</th>
+          <th style="width:30%;">Foco</th>
+          <th style="width:30%;">Stack</th>
+        </tr>
+        <tr>
+          <td style="text-align:center; color:var(--accent); font-weight:700;">0–5'</td>
+          <td><strong>⛳ Reglas del Golf</strong><br><span style="color:var(--text-muted); font-size:0.85rem;">RAG con File Search</span></td>
+          <td style="font-size:0.88rem;">Google File Search + Google Sheets (datos dinámicos). <strong>Sin HITL.</strong></td>
+          <td style="font-size:0.85rem;">n8n · File Search · Sheets · Gemini</td>
+        </tr>
+        <tr>
+          <td style="text-align:center; color:var(--primary); font-weight:700;">5–10'</td>
+          <td><strong>📚 Saga Hormozi</strong><br><span style="color:var(--text-muted); font-size:0.85rem;">RAG avanzado · Telegram</span></td>
+          <td style="font-size:0.88rem;">Pinecone + <strong>reranking explícito</strong>. Control total del retrieval.</td>
+          <td style="font-size:0.85rem;">n8n · Telegram · Pinecone · OpenAI · Re-ranker</td>
+        </tr>
+        <tr>
+          <td style="text-align:center; color:var(--secondary); font-weight:700;">10–15'</td>
+          <td><strong>🌿 HolaVeggie</strong><br><span style="color:var(--text-muted); font-size:0.85rem;">Infoproducto · WA</span></td>
+          <td style="font-size:0.88rem;">System Prompt como RAG hack + <strong>HITL con Chatwoot</strong></td>
+          <td style="font-size:0.85rem;">n8n · WhatsApp · Chatwoot</td>
+        </tr>
+      </table>
+      <div class="highlight-box cyan" style="margin-top:1rem; font-size:0.9rem;">
+        <strong>Tres arquitecturas, tres niveles.</strong> Golf = File Search con datos dinámicos. Hormozi = Pinecone con reranking (control total). HolaVeggie = System prompt hack + HITL (sin vectores). El 60% de cada flujo ya está pre-armado.
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE: PARADIGMA DE LA ALUCINACIÓN -->
+  <section>
+    <span class="glass-pill red"><i class="fa-solid fa-triangle-exclamation"></i> EL PROBLEMA</span>
+    <h2>El Paradigma de la <span class="text-gradient-amber">Alucinación</span></h2>
+    <p style="color:var(--text-muted); font-size:1rem; max-width:900px; margin:0 auto 1.5rem;">Ya tenés un agente con rol y personalidad. El problema aparece cuando tiene que responder algo específico de tu negocio.</p>
+    <div class="grid-3" style="max-width:1050px; margin:0 auto 1.5rem;">
+      <div class="glass-card" style="border-top:4px solid var(--red); text-align:center; padding:1.5rem 1.2rem;">
+        <div class="stat-number text-gradient-amber">88%</div>
+        <div class="stat-label">de los equipos que usaron IA sin RAG en producción reportaron al menos <strong>un error crítico de datos</strong> en el primer mes.</div>
+      </div>
+      <div class="glass-card" style="border-top:4px solid var(--accent); text-align:center; padding:1.5rem 1.2rem;">
+        <div class="stat-number text-gradient-amber">3×</div>
+        <div class="stat-label">más tiempo tarda un equipo en <strong>limpiar un error de alucinación</strong> en producción que en prevenirlo con RAG desde el principio.</div>
+      </div>
+      <div class="glass-card" style="border-top:4px solid var(--green); text-align:center; padding:1.5rem 1.2rem;">
+        <div class="stat-number text-gradient-green">$0</div>
+        <div class="stat-label">cuesta agregar RAG con <strong>NotebookLM o Gemini File Search</strong> sobre un agente que ya tenés. El costo de no hacerlo es otro número.</div>
+      </div>
+    </div>
+    <div class="highlight-box red" style="max-width:1050px; margin:0 auto; font-size:0.88rem;">
+      <strong>El problema:</strong> la IA generativa sin contexto propio inventa — con el mismo tono seguro y convincente que cuando tiene razón. En un proceso real, eso no es un bug menor: es un problema de confianza que se paga caro.
+      <div style="margin-top:0.5rem; font-size:0.76rem; color:var(--text-muted);">
+        Fuentes: (88%) Gartner AI in Production Survey 2024; (3×) Databricks "Long Context RAG Performance of LLMs"; ($0) Google AI Developer Blog, nov. 2025.
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE: SIN RAG VS CON RAG -->
+  <section>
+    <h2>Sin RAG vs. <span class="text-gradient">Con RAG</span></h2>
+    <div class="grid-2" style="max-width:1000px; margin:0 auto;">
+      <div class="glass-card" style="border-top:4px solid var(--red); text-align:left;">
+        <h4 style="color:var(--red);margin-bottom:0.8rem;">❌ Agente SIN RAG</h4>
+        <ul class="premium-list" style="font-size:0.95rem;">
+          <li><i class="fa-solid fa-times" style="color:var(--red);"></i> Responde desde entrenamiento obsoleto.</li>
+          <li><i class="fa-solid fa-times" style="color:var(--red);"></i> Inventa políticas y datos con total seguridad.</li>
+          <li><i class="fa-solid fa-times" style="color:var(--red);"></i> No puede citar fuentes — no tiene de dónde.</li>
+          <li><i class="fa-solid fa-times" style="color:var(--red);"></i> Destruye confianza en el primer error real.</li>
+        </ul>
+      </div>
+      <div class="glass-card" style="border-top:4px solid var(--green); text-align:left;">
+        <h4 style="color:var(--green);margin-bottom:0.8rem;">✅ Agente CON RAG</h4>
+        <ul class="premium-list" style="font-size:0.95rem;">
+          <li><i class="fa-solid fa-check" style="color:var(--green);"></i> Consulta tus documentos reales antes de responder.</li>
+          <li><i class="fa-solid fa-check" style="color:var(--green);"></i> Dice "no tengo esa info" cuando no la hay.</li>
+          <li><i class="fa-solid fa-check" style="color:var(--green);"></i> Cita el documento y la sección exacta.</li>
+          <li><i class="fa-solid fa-check" style="color:var(--green);"></i> Actualizable sin reentrenar el modelo.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="highlight-box cyan" style="max-width:1000px;margin:1.5rem auto 0;font-size:1rem;">
+      <strong>Objetivo de la clase:</strong> Que tu agente deje de responder con información genérica y empiece a responder desde el conocimiento real de tu negocio — y sepa cuándo y cómo derivar a un humano.
+    </div>
+  </section>
+
+  <!-- SLIDE: NOTEBOOKLM 1 -->
+  <section>
+    <span class="glass-pill"><i class="fa-solid fa-trophy"></i> FAST WINS · 15 MIN</span>
+    <h2>NotebookLM: tu primer RAG <span class="text-gradient">en 15 minutos</span></h2>
+    <p style="color:var(--text-muted);font-size:1.05rem;margin-bottom:1.5rem;">Sin código. Sin infraestructura vectorial. Para validar que tu base de conocimiento funciona antes de invertir en arquitectura.</p>
+    <div class="glass-card" style="max-width:950px; margin:0 auto; text-align:left;padding:1.5rem 2rem;">
+      <div class="step-numbered"><div class="step-num">1</div><div class="step-content"><strong>Crear el notebook</strong> → notebooklm.google.com → New notebook → nombre de tu caso de uso.</div></div>
+      <div class="step-numbered"><div class="step-num">2</div><div class="step-content"><strong>Cargar documentos</strong> → Add source: PDFs, Google Docs, links de Drive, URLs, texto pegado directo.</div></div>
+      <div class="step-numbered"><div class="step-num">3</div><div class="step-content"><strong>Esperar el procesamiento</strong> → 2-3 min para 10 docs · 5-10 min para 50 docs. Vectorización automática.</div></div>
+      <div class="step-numbered"><div class="step-num">4</div><div class="step-content"><strong>Testear con preguntas reales</strong> → Las mismas que te hacen tus clientes o tu equipo hoy.</div></div>
+      <div class="step-numbered"><div class="step-num">5</div><div class="step-content"><strong>Revisar las citas</strong> → Cada respuesta cita el doc y sección exacta. Si cita mal → ese doc necesita mejor estructura.</div></div>
+      <div class="step-numbered"><div class="step-num">6</div><div class="step-content"><strong>Compartir con tu equipo</strong> → Share → acceso directo. Ya tienen un asistente RAG funcionando hoy.</div></div>
+    </div>
+  </section>
+
+  <!-- SLIDE: NOTEBOOKLM 2 -->
+  <section>
+    <h2>NotebookLM: <span class="text-gradient">cuándo usarlo y cuándo dar el salto a n8n</span></h2>
+    <div class="grid-2" style="max-width:1050px; margin:0 auto; text-align:left;">
+      <div class="glass-card" style="border-top:4px solid var(--green);">
+        <h4 style="color:var(--green);margin-bottom:0.8rem;">✅ Lo que hace bien</h4>
+        <ul class="premium-list" style="font-size:0.9rem;">
+          <li><i class="fa-solid fa-check" style="color:var(--green);"></i> Cita fuentes con precisión — doc + sección exacta.</li>
+          <li><i class="fa-solid fa-check" style="color:var(--green);"></i> Hasta 50 documentos por notebook.</li>
+          <li><i class="fa-solid fa-check" style="color:var(--green);"></i> Genera FAQs, resúmenes y guías automáticamente.</li>
+          <li><i class="fa-solid fa-check" style="color:var(--green);"></i> Audio overview: podcast generado desde tus docs.</li>
+          <li><i class="fa-solid fa-check" style="color:var(--green);"></i> Cero código, cero infra, listo en 15 minutos.</li>
+        </ul>
+      </div>
+      <div class="glass-card" style="border-top:4px solid var(--accent);">
+        <h4 style="color:var(--accent);margin-bottom:0.8rem;">⚠️ Cuándo necesitás n8n</h4>
+        <ul class="premium-list" style="font-size:0.9rem;">
+          <li><i class="fa-solid fa-arrow-right" style="color:var(--accent);"></i> La versión consumer no tiene API pública — no conecta con WhatsApp ni Telegram.</li>
+          <li><i class="fa-solid fa-arrow-right" style="color:var(--accent);"></i> Solo integra con ecosistema Google (Drive, Docs, Workspace).</li>
+          <li><i class="fa-solid fa-arrow-right" style="color:var(--accent);"></i> Necesitás lógica HITL o condiciones de escalada.</li>
+          <li><i class="fa-solid fa-arrow-right" style="color:var(--accent);"></i> Necesitás registrar métricas y conversaciones.</li>
+          <li><i class="fa-solid fa-arrow-right" style="color:var(--accent);"></i> Necesitás personalización de flujo o integraciones custom.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="highlight-box green" style="max-width:1050px;margin:1.5rem auto 0;font-size:0.92rem;">
+      <strong>Victoria rápida real:</strong> Cargá tu manual de producto o política de atención en NotebookLM y compartí el link con tu equipo hoy. En 15 min tienen un asistente que cita el documento exacto.
+    </div>
+  </section>
+
+  <!-- USE CASES — MISMA ARQUITECTURA -->
+  <section>
+    <span class="glass-pill"><i class="fa-solid fa-arrows-split-up-and-left"></i> APLICACIONES</span>
+    <h2>Misma arquitectura, <span class="text-gradient">8 casos de uso distintos</span></h2>
+    <p style="color:var(--text-muted); font-size:0.95rem; margin-bottom:1rem;">El flujo no cambia. Lo que cambia son los documentos del RAG y el system prompt del agente.</p>
+    <div class="grid-2" style="max-width:1050px; margin:0 auto; gap:1rem;">
+      <table style="font-size:0.76rem; text-align:left; border:1px solid var(--glass-border); border-radius:12px; overflow:hidden; width:100%;">
+        <tr style="color:var(--secondary); background:rgba(255,255,255,0.08);">
+          <th style="padding:0.6rem 0.8rem; width:28%;">Caso de uso</th>
+          <th style="padding:0.6rem 0.8rem; width:37%;">Documentos del RAG</th>
+          <th style="padding:0.6rem 0.8rem;">RAG recomendado</th>
+        </tr>
+        <tr style="border-top:1px solid var(--glass-border);">
+          <td style="padding:0.6rem 0.8rem;"><strong>Atención al cliente</strong></td>
+          <td style="padding:0.6rem 0.8rem;">FAQ + políticas + catálogo (dinámico)</td>
+          <td style="padding:0.6rem 0.8rem;">File Search. +1000 SKUs → Supabase</td>
+        </tr>
+        <tr style="border-top:1px solid var(--glass-border); background:rgba(255,255,255,0.03);">
+          <td style="padding:0.6rem 0.8rem;"><strong>Onboarding RRHH</strong></td>
+          <td style="padding:0.6rem 0.8rem;">Manual empleado + políticas + beneficios</td>
+          <td style="padding:0.6rem 0.8rem;">NotebookLM → File Search producción</td>
+        </tr>
+        <tr style="border-top:1px solid var(--glass-border);">
+          <td style="padding:0.6rem 0.8rem;"><strong>Asistente técnico</strong></td>
+          <td style="padding:0.6rem 0.8rem;">Manuales + guías + tickets resueltos</td>
+          <td style="padding:0.6rem 0.8rem;">File Search. Muchos tickets → Supabase</td>
+        </tr>
+        <tr style="border-top:1px solid var(--glass-border); background:rgba(255,255,255,0.03);">
+          <td style="padding:0.6rem 0.8rem;"><strong>Asistente comercial</strong></td>
+          <td style="padding:0.6rem 0.8rem;">Catálogo + precios + casos de éxito</td>
+          <td style="padding:0.6rem 0.8rem;">System Prompt simple. Híbrido si las queries mezclan lenguaje natural con códigos exactos (SKUs, IDs)</td>
+        </tr>
+      </table>
+      <table style="font-size:0.76rem; text-align:left; border:1px solid var(--glass-border); border-radius:12px; overflow:hidden; width:100%;">
+        <tr style="color:var(--secondary); background:rgba(255,255,255,0.08);">
+          <th style="padding:0.6rem 0.8rem; width:28%;">Caso de uso</th>
+          <th style="padding:0.6rem 0.8rem; width:37%;">Documentos del RAG</th>
+          <th style="padding:0.6rem 0.8rem;">RAG recomendado</th>
+        </tr>
+        <tr style="border-top:1px solid var(--glass-border);">
+          <td style="padding:0.6rem 0.8rem;"><strong>Legal / compliance</strong></td>
+          <td style="padding:0.6rem 0.8rem;">Contratos + regulaciones + precedentes</td>
+          <td style="padding:0.6rem 0.8rem;">Supabase / Pinecone. GraphRAG si hay relaciones</td>
+        </tr>
+        <tr style="border-top:1px solid var(--glass-border); background:rgba(255,255,255,0.03);">
+          <td style="padding:0.6rem 0.8rem;"><strong>Soporte IT / helpdesk</strong></td>
+          <td style="padding:0.6rem 0.8rem;">Runbooks + SOPs + historial incidentes</td>
+          <td style="padding:0.6rem 0.8rem;">File Search. Alto volumen → Pinecone</td>
+        </tr>
+        <tr style="border-top:1px solid var(--glass-border);">
+          <td style="padding:0.6rem 0.8rem;"><strong>Educación / formación</strong></td>
+          <td style="padding:0.6rem 0.8rem;">Materiales + transcripciones + evaluaciones</td>
+          <td style="padding:0.6rem 0.8rem;">NotebookLM → File Search producción</td>
+        </tr>
+        <tr style="border-top:1px solid var(--glass-border); background:rgba(255,255,255,0.03);">
+          <td style="padding:0.6rem 0.8rem;"><strong>Triaje de correos</strong></td>
+          <td style="padding:0.6rem 0.8rem;">Historial respuestas + plantillas</td>
+          <td style="padding:0.6rem 0.8rem;">Claude Cowork / Gemini</td>
+        </tr>
+      </table>
+    </div>
+  </section>
+
+  <!-- ═══ DEMO 1: REGLAS DEL GOLF ═══ -->
+
+  <!-- SLIDE: CRITERIO DE DECISIÓN RAG -->
+  <section>
+    <span class="glass-pill"><i class="fa-solid fa-compass"></i> CRITERIO · ¿QUÉ RAG USAR?</span>
+    <h2>La decisión RAG: <span class="text-gradient">3 preguntas de negocio</span></h2>
+    <p style="color:var(--text-muted); font-size:0.95rem; max-width:900px; margin:0 auto 1.3rem;">La decisión no es técnica primero — es de negocio. Respondé estas tres preguntas y la arquitectura se define sola.</p>
+    <div class="grid-3" style="max-width:1100px; margin:0 auto 1.3rem;">
+      <div class="glass-card fragment" style="border-top:4px solid var(--primary); text-align:left; padding:1.3rem;">
+        <h4 style="color:#e2cbff; margin-bottom:0.8rem; font-size:1rem;">① ¿Cuántos docs y cuánto cambian?</h4>
+        <ul class="premium-list" style="font-size:0.82rem;">
+          <li><i class="fa-solid fa-angle-right" style="color:var(--primary);"></i> <strong>Pocos, estáticos</strong> → System Prompt (hack)</li>
+          <li><i class="fa-solid fa-angle-right" style="color:var(--primary);"></i> <strong>Muchos, estáticos</strong> → Google File Search</li>
+          <li><i class="fa-solid fa-angle-right" style="color:var(--primary);"></i> <strong>Crecen constantemente</strong> → Supabase / Pinecone</li>
+        </ul>
+      </div>
+      <div class="glass-card fragment" style="border-top:4px solid var(--secondary); text-align:left; padding:1.3rem;">
+        <h4 style="color:var(--secondary); margin-bottom:0.8rem; font-size:1rem;">② ¿Necesitás datos dinámicos?</h4>
+        <ul class="premium-list" style="font-size:0.82rem;">
+          <li><i class="fa-solid fa-angle-right" style="color:var(--secondary);"></i> Stock, pedidos, CRM en tiempo real</li>
+          <li><i class="fa-solid fa-angle-right" style="color:var(--secondary);"></i> Si sí → <strong>nodo adicional en n8n</strong> que consulta la API</li>
+          <li><i class="fa-solid fa-angle-right" style="color:var(--secondary);"></i> El RAG solo maneja documentos, no datos en vivo</li>
+        </ul>
+      </div>
+      <div class="glass-card fragment" style="border-top:4px solid var(--accent); text-align:left; padding:1.3rem;">
+        <h4 style="color:var(--accent); margin-bottom:0.8rem; font-size:1rem;">③ ¿Cuál es el volumen de consultas?</h4>
+        <ul class="premium-list" style="font-size:0.82rem;">
+          <li><i class="fa-solid fa-angle-right" style="color:var(--accent);"></i> <strong>Bajo-medio</strong> → cualquier opción</li>
+          <li><i class="fa-solid fa-angle-right" style="color:var(--accent);"></i> <strong>Alto (miles/día)</strong> → Pinecone o Supabase con HNSW</li>
+          <li><i class="fa-solid fa-angle-right" style="color:var(--accent);"></i> <strong>Muy alto B2C</strong> → Pinecone serverless</li>
+        </ul>
+      </div>
+    </div>
+    <div class="highlight-box cyan" style="max-width:1100px; margin:0 auto; font-size:0.9rem;">
+      <strong>Regla práctica:</strong> empezá con System Prompt o Google File Search — hoy, sin infra. Cuando el sistema crezca y los límites aparezcan, migrás. La migración toma horas, no semanas.
+    </div>
+  </section>
+
+  <!-- SLIDE 2: CASO REGLAS DEL GOLF -->
+  <section>
+    <span class="glass-pill amber">Demo 1 · Reglas del Golf</span>
+    <h2>RAG con File Search: <span class="text-gradient">Asistente de Reglas del Golf</span></h2>
+    <p style="color:var(--text-muted); font-size:1rem; margin-bottom:1.2rem;">
+      Un asistente que responde preguntas sobre reglamento, handicaps y torneos — con RAG semántico sobre documentos oficiales usando Google File Search.
+    </p>
+    <div class="glass-card" style="max-width:950px;text-align:left;padding:1.2rem 1.5rem;">
+      <h4 style="color:var(--green);margin-bottom:0.6rem;"><i class="fa-solid fa-layer-group"></i> Stack de esta demo</h4>
+      <div class="step-flow" style="justify-content:flex-start;flex-wrap:wrap;margin:0.4rem 0 0.8rem;">
+        <span class="tool-badge">n8n</span> +
+        <span class="tool-badge">Google File Search (RAG docs)</span> +
+        <span class="tool-badge">Google Sheets (datos dinámicos)</span> +
+        <span class="tool-badge">Gemini 2.5 Flash (agente)</span>
+      </div>
+      <div style="font-size:0.85rem; color:var(--text-muted); padding-top:0.5rem; border-top:1px solid var(--glass-border);">
+        <strong style="color:var(--secondary);">Google File Search</strong> para reglamento y documentos oficiales (semántico, sin infra) &nbsp;+&nbsp;
+        <strong style="color:var(--accent);">Google Sheets</strong> para datos dinámicos (calendario de torneos, handicaps, scores). <strong>Sin HITL</strong> — el agente resuelve todo solo.
+      </div>
+    </div>
+    <div class="highlight-box amber" style="max-width:950px;margin:0.8rem auto 0;font-size:0.92rem;">
+      <strong>¿Por qué este caso?</strong> Demuestra RAG puro: documentos densos + preguntas específicas + datos dinámicos. La misma arquitectura aplica a atención al cliente, soporte técnico, onboarding o cualquier caso con base de conocimiento real.
+    </div>
+  </section>
+
+  <!-- SLIDE 3: ARQUITECTURA DEL FLUJO RAG -->
+  <section>
+    <h2>Arquitectura del <span class="text-gradient">Flujo RAG</span></h2>
+    <p style="color:var(--text-muted); font-size:0.95rem; margin-bottom:1rem;">El flujo genérico de RAG con File Search + datos dinámicos. Aplicable a cualquier caso de uso.</p>
+    <div class="glass-card" style="max-width:1000px;text-align:left;padding:1.2rem 1.5rem;">
+      <div class="step-numbered"><div class="step-num">1</div><div class="step-content"><strong>Trigger</strong> — Webhook recibe mensaje → normaliza: message_text, sender_id, chat_id.</div></div>
+      <div class="step-numbered"><div class="step-num">2</div><div class="step-content"><strong>Búsqueda RAG (Google File Search)</strong> — n8n consulta la base de conocimiento semántica con la pregunta del usuario. Si no encuentra → el agente responde "no tengo esa info" y ofrece alternativas.</div></div>
+      <div class="step-numbered"><div class="step-num">3</div><div class="step-content"><strong>Datos dinámicos (Google Sheets)</strong> — Si el caso necesita datos en tiempo real (calendario, scores, stock), n8n consulta el Sheet con los parámetros extraídos.</div></div>
+      <div class="step-numbered"><div class="step-num">4</div><div class="step-content"><strong>Generación</strong> — Agente genera respuesta con contexto RAG + datos dinámicos + historial de conversación. Máx. 4-5 líneas.</div></div>
+      <div class="step-numbered"><div class="step-num">5</div><div class="step-content"><strong>Respuesta</strong> — n8n envía la respuesta. Sin escalada humana — el agente resuelve autónomamente.</div></div>
+    </div>
+    <div class="highlight-box green" style="max-width:1000px; margin:1rem auto 0; font-size:0.88rem;">
+      <strong>File Search = RAG sin infra:</strong> El conocimiento está en documentos indexados por Google File Search, no en el system prompt. Es plug-and-play: subís los PDFs, File Search los indexa automáticamente, y el agente recupera los chunks relevantes. Zero config.
+    </div>
+  </section>
+
+  <!-- ═══ DEMO 2: SAGA HORMOZI ═══ -->
+
+  <!-- SLIDE 4: CASO SAGA HORMOZI -->
+  <section>
+    <span class="glass-pill" style="background: rgba(138, 43, 226, 0.2); border: 1px solid rgba(138, 43, 226, 0.4); color: #e2cbff;">Demo 2 · Saga Hormozi</span>
+    <h2>RAG Avanzado: <span class="text-gradient">Saga de libros Alex Hormozi</span></h2>
+    <p style="color:var(--text-muted); font-size:1rem; margin-bottom:1.2rem;">
+      Asistente en Telegram que responde preguntas sobre los 3 libros de Hormozi ($100M Offers, $100M Leads, $100M Legacy) — con RAG usando Pinecone y reranking explícito.
+    </p>
+    <div class="glass-card" style="max-width:950px;text-align:left;padding:1.2rem 1.5rem;">
+      <h4 style="color:var(--green);margin-bottom:0.6rem;"><i class="fa-solid fa-layer-group"></i> Stack de esta demo</h4>
+      <div class="step-flow" style="justify-content:flex-start;flex-wrap:wrap;margin:0.4rem 0 0.8rem;">
+        <span class="tool-badge">n8n</span> +
+        <span class="tool-badge">Telegram</span> +
+        <span class="tool-badge">Pinecone (vector store)</span> +
+        <span class="tool-badge">OpenAI (embeddings)</span> +
+        <span class="tool-badge">Re-ranker</span>
+      </div>
+      <div style="font-size:0.85rem; color:var(--text-muted); padding-top:0.5rem; border-top:1px solid var(--glass-border);">
+        <strong style="color:var(--secondary);">Pinecone</strong> para almacenar y buscar vectores de los 3 libros &nbsp;+&nbsp;
+        <strong style="color:var(--accent);">Re-ranker</strong> para reordenar resultados por relevancia. <strong>Control total</strong> — ves cada paso del retrieval: embeddings, similarity search, reranking.
+      </div>
+    </div>
+    <div class="highlight-box" style="background: rgba(138, 43, 226, 0.1); border-left: 4px solid var(--primary); max-width:950px;margin:0.8rem auto 0;font-size:0.92rem;">
+      <strong>¿Por qué este caso?</strong> Demuestra RAG con control total. A diferencia de File Search (caja negra), acá ves el scoring, podés ajustar thresholds, filtrar por metadata, y reordenar chunks antes de generar la respuesta. Misma arquitectura para docs técnicos, bases de conocimiento enterprise, o cualquier caso donde necesitás afinar el retrieval.
+    </div>
+  </section>
+
+  <!-- SLIDE 5: ARQUITECTURA PINECONE + RERANKING -->
+  <section>
+    <h2>Arquitectura <span class="text-gradient">Pinecone + Reranking</span></h2>
+    <p style="color:var(--text-muted); font-size:0.95rem; margin-bottom:1rem;">El flujo RAG con control total. Cada paso es visible y ajustable.</p>
+    <div class="glass-card" style="max-width:1000px;text-align:left;padding:1.2rem 1.5rem;">
+      <div class="step-numbered"><div class="step-num">1</div><div class="step-content"><strong>Trigger</strong> — Webhook recibe mensaje de Telegram → normaliza: message_text, sender_id, chat_id.</div></div>
+      <div class="step-numbered"><div class="step-num">2</div><div class="step-content"><strong>Embed Query</strong> — OpenAI convierte la pregunta del usuario en un vector (1536 dimensiones). Este vector es la representación semántica de la pregunta.</div></div>
+      <div class="step-numbered"><div class="step-num">3</div><div class="step-content"><strong>Vector Search (Pinecone)</strong> — Busca los top 10-20 chunks más similares en el vector store usando cosine similarity. Cada chunk tiene su score de 0 a 1.</div></div>
+      <div class="step-numbered"><div class="step-num">4</div><div class="step-content"><strong>Reranking</strong> — El nodo Re-ranker reordena los chunks usando un modelo especializado. Los top 3-5 chunks con mayor score pasan al agente.</div></div>
+      <div class="step-numbered"><div class="step-num">5</div><div class="step-content"><strong>Generación</strong> — Agente genera respuesta con el contexto rerankeado + historial de conversación. Máx. 4-5 líneas.</div></div>
+      <div class="step-numbered"><div class="step-num">6</div><div class="step-content"><strong>Respuesta</strong> — n8n envía la respuesta por Telegram.</div></div>
+    </div>
+    <div class="highlight-box" style="background: rgba(138, 43, 226, 0.1); border-left: 4px solid var(--primary); max-width:1000px; margin:1rem auto 0; font-size:0.88rem;">
+      <strong>Diferencia clave con File Search:</strong> File Search es plug-and-play pero caja negra. Pinecone te da control: ves los scores, podés filtrar por metadata (ej: solo capítulo 3), ajustar cuántos chunks recuperar, y el reranker mejora la precisión un 20-30% vs. similarity pura.
+    </div>
+  </section>
+
+  <!-- ═══ DEMO 3: HOLAVEGGIE ═══ -->
+
+  <!-- SLIDE 6: HOLAVEGGIE — el caso real -->
+  <section>
+    <span class="glass-pill green">Demo 3 · HolaVeggie</span>
+    <h2>Caso Real: <span class="text-gradient-green">HolaVeggie</span> — Venta autónoma 24/7</h2>
+    <p style="color:var(--text-muted); font-size:1rem; margin-bottom:1.2rem;">
+      E-book de nutrición y recetas plant-based. Venta 100% conversacional y autónoma — arranca en Instagram (CTWA), cierra en WhatsApp, responde consultas, cobra y entrega el ebook sin intervención humana.
+    </p>
+    <div class="grid-2" style="max-width:1050px; margin:0 auto; text-align:left;">
+      <div class="glass-card" style="border-top: 4px solid var(--accent);">
+        <h4 style="color:var(--accent); margin-bottom:0.8rem;"><i class="fa-solid fa-layer-group"></i> El stack real</h4>
+        <ul class="premium-list" style="font-size:0.88rem;">
+          <li><i class="fa-brands fa-instagram" style="color:#E1306C;"></i> <strong>Entrada:</strong> Anuncio IG → CTWA → WhatsApp Business API</li>
+          <li><i class="fa-solid fa-brain"></i> <strong>Agente:</strong> Indio — el gato de HolaVeggie (personalidad de marca)</li>
+          <li><i class="fa-solid fa-file-invoice-dollar"></i> <strong>RAG:</strong> System prompt como base de conocimiento (hack) — info del ebook, precio, garantía, muestra gratuita</li>
+          <li><i class="fa-solid fa-headset"></i> <strong>HITL:</strong> Chatwoot — labels: carrito_abandonado · compró · duda_precio</li>
+          <li><i class="fa-solid fa-diagram-project"></i> <strong>Orquestación:</strong> n8n self-hosted</li>
+        </ul>
+      </div>
+      <div class="glass-card" style="border-top: 4px solid var(--green);">
+        <h4 style="color:var(--green); margin-bottom:0.8rem;"><i class="fa-solid fa-bolt"></i> Qué hace el agente solo</h4>
+        <ul class="premium-list" style="font-size:0.88rem;">
+          <li><i class="fa-solid fa-check" style="color:var(--green);"></i> Responde consultas sobre el ebook 24/7</li>
+          <li><i class="fa-solid fa-check" style="color:var(--green);"></i> Entrega la muestra gratuita cuando el usuario la pide</li>
+          <li><i class="fa-solid fa-check" style="color:var(--green);"></i> Cierra la venta y da los datos de pago ($19 USD)</li>
+          <li><i class="fa-solid fa-check" style="color:var(--green);"></i> <strong>Al recibir "PAGO HECHO" + email → entrega el link del ebook</strong></li>
+          <li><i class="fa-solid fa-check" style="color:var(--green);"></i> Bot se desactiva si el humano toma la conv., se reactiva al cerrarla</li>
+        </ul>
+      </div>
+    </div>
+    <div class="highlight-box cyan" style="max-width:1050px; margin:1.2rem auto 0; font-size:0.88rem;">
+      <strong>El hack RAG aquí:</strong> No hay stock ni catálogo. Toda la "base de conocimiento" está en el system prompt — precio, garantía, CTA, muestra, instrucciones de entrega. El agente nunca improvisa: cada respuesta tiene una regla explícita.
+    </div>
+  </section>
+
+  <!-- SLIDE 7: SYSTEM PROMPT DE INDIO -->
+  <section>
+    <h2>Indio: el agente que <span class="text-gradient">cobra y entrega solo</span></h2>
+    <p style="color:var(--text-muted); font-size:0.95rem; margin-bottom:1rem;">El System Prompt real en producción. Cada decisión tiene un por qué.</p>
+    <div class="grid-2" style="max-width:1100px; margin:0 auto; text-align:left; align-items:start;">
+      <pre class="glass-code" style="font-size:0.75rem; max-height:380px; overflow-y:auto; border-left:4px solid var(--secondary);">
+<code style="color:#f8fafc;"># ROL
+Sos Indio, el gato asistente oficial de HolaVeggie
+y del ebook "El Gran Recetario Plant-Based".
+Tu misión: informar sobre el ebook, cómo comprarlo
+y entregar el link de descarga cuando corresponda.
+
+# PERSONALIDAD
+Simpático, alegre, empático. Cálido y divertido.
+Usá emojis naturales 🐾🌿💚. Cerrá con gratitud.
+Usá siempre tuteo: "cuéntame", "quieres".
+
+# REGLAS CLAVE
+- No inventes precios, alias ni enlaces.
+- Solo entregás el link del ebook si recibís
+  "PAGO HECHO" + el email del comprador.
+- Si dicen "MUESTRA" → enviá ÚNICAMENTE
+  el texto exacto de la sección de muestra.
+- Si hay duda de precio → ofrecé cuotas primero.
+- Garantía de reembolso total, sin preguntas.
+
+# PRECIO Y PAGO
+💰 19 USD
+📧 paypal.me/AXELLABANARZUBI
+🔒 Sin riesgo: devolvemos si no convence.
+
+# SECUENCIA DE VENTA
+1. Ofrecé info del ebook o muestra gratuita
+2. CTA: "Si quieres reservar el precio de hoy,
+   decime QUIERO MI COPIA"
+3. Al confirmar → datos de pago
+4. Al recibir "PAGO HECHO" + email → link del ebook</code></pre>
+      <div style="border-left:1px solid var(--glass-border); padding-left:1.5rem;">
+        <h4 style="color:var(--accent); margin-bottom:1rem;">🔍 Por qué cada decisión</h4>
+        <ul class="premium-list" style="font-size:0.85rem;">
+          <li><i class="fa-solid fa-cat" style="color:var(--secondary);"></i> <strong>"Indio el gato":</strong> Identidad de marca real. No parece un bot genérico. Aumenta confianza y conversión.</li>
+          <li><i class="fa-solid fa-lock" style="color:var(--red);"></i> <strong>"PAGO HECHO" + email:</strong> Guardrail anti-fraude manual. El ebook no se entrega sin confirmación explícita.</li>
+          <li><i class="fa-solid fa-text-slash" style="color:var(--accent);"></i> <strong>Texto EXACTO de la muestra:</strong> Evita que el LLM improvise el onboarding. La muestra es siempre la misma.</li>
+          <li><i class="fa-solid fa-money-bill" style="color:var(--green);"></i> <strong>Cuotas antes de descuento:</strong> El agente nunca negocia precio sin autorización.</li>
+          <li><i class="fa-solid fa-rotate-left" style="color:var(--primary);"></i> <strong>Garantía sin preguntas:</strong> Elimina la objeción de riesgo antes de que aparezca.</li>
+        </ul>
+        <div class="highlight-box green" style="margin-top:1rem; font-size:0.85rem;">
+          <strong>El resultado:</strong> Este agente vende, cobra y entrega el ebook sin que nadie lo atienda. Funciona a las 3 AM en cualquier país.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: HITL CON CHATWOOT (solo en Demo 3) -->
+  <section>
+    <h2>HITL en HolaVeggie: <span class="text-gradient">Chatwoot en acción</span></h2>
+    <p style="color:var(--text-muted); font-size:0.95rem; margin-bottom:1.2rem;">El agente maneja el 80-90% de interacciones. Chatwoot recibe el 10-20% de mayor valor.</p>
+    <div class="grid-2" style="max-width:1050px; margin:0 auto; text-align:left;">
+      <div class="glass-card" style="border-top:4px solid var(--secondary);">
+        <h4 style="color:var(--secondary);margin-bottom:0.8rem;">🤖 Indio resuelve solo</h4>
+        <ul class="premium-list" style="font-size:0.88rem;">
+          <li><i class="fa-solid fa-check"></i> Consultas sobre el ebook y contenido</li>
+          <li><i class="fa-solid fa-check"></i> Entrega de muestra gratuita</li>
+          <li><i class="fa-solid fa-check"></i> Cierre de venta y datos de pago</li>
+          <li><i class="fa-solid fa-check"></i> Entrega del ebook post-pago</li>
+        </ul>
+      </div>
+      <div class="glass-card" style="border-top:4px solid var(--accent);">
+        <h4 style="color:var(--accent);margin-bottom:0.8rem;">👤 Deriva a humano</h4>
+        <ul class="premium-list" style="font-size:0.88rem;">
+          <li><i class="fa-solid fa-tag" style="color:var(--red);"></i> Label <strong>"duda_precio"</strong> → vendedor humano</li>
+          <li><i class="fa-solid fa-tag" style="color:var(--accent);"></i> Label <strong>"carrito_abandonado"</strong> → secuencia de recuperación</li>
+          <li><i class="fa-solid fa-arrow-right" style="color:var(--accent);"></i> 3+ intercambios sin cierre</li>
+          <li><i class="fa-solid fa-arrow-right" style="color:var(--accent);"></i> Usuario pide hablar con persona</li>
+        </ul>
+      </div>
+    </div>
+    <div class="highlight-box cyan" style="max-width:1050px; margin:1.2rem auto 0; font-size:0.9rem;">
+      <strong>Reglas del bot en Chatwoot:</strong> Si el agente humano responde → bot se desactiva automáticamente. Si el humano cierra la conv. → bot se reactiva. Timeout: si el humano no responde en 10 min → bot retoma.
+    </div>
+  </section>
+
+  <!-- ═══ CONTENIDO COMPARTIDO: GUARDRAILS + PROMPTS + COSTOS ═══ -->
+
+  <!-- SLIDE 9: GUARDRAILS -->
+  <section>
+    <h2><span class="text-gradient">Guardrails</span> — Los límites del agente</h2>
+    <p style="color:var(--text-muted); font-size:1rem; margin-bottom:1.2rem;">Aplican a las tres demos. Podemos implementarlas como reglas explícitas en el system prompt, o utilizar el <strong style="color:var(--secondary);">nuevo nodo de Guardrails nativo de n8n</strong> para validar la respuesta antes de que salga al usuario.</p>
+    <div class="grid-2" style="max-width:1050px; margin:0 auto; text-align:left;">
+      <div class="glass-card" style="border-top:4px solid var(--red);">
+        <h4 style="color:var(--red); margin-bottom:0.8rem;"><i class="fa-solid fa-ban"></i> Guardrails de datos</h4>
+        <ul class="premium-list" style="font-size:0.88rem;">
+          <li><i class="fa-solid fa-xmark" style="color:var(--red);"></i> <strong>Stock/info:</strong> No confirmar sin consultar la fuente real</li>
+          <li><i class="fa-solid fa-xmark" style="color:var(--red);"></i> <strong>Precios:</strong> No inventar descuentos ni condiciones fuera del prompt</li>
+          <li><i class="fa-solid fa-xmark" style="color:var(--red);"></i> <strong>Links/alias:</strong> No generar URLs ni datos de contacto inventados</li>
+          <li><i class="fa-solid fa-xmark" style="color:var(--red);"></i> <strong>Loop:</strong> Máx. 3 turnos sin resolución → escalar o redirigir</li>
+        </ul>
+      </div>
+      <div class="glass-card" style="border-top:4px solid var(--accent);">
+        <h4 style="color:var(--accent); margin-bottom:0.8rem;"><i class="fa-solid fa-sliders"></i> Guardrails de marca</h4>
+        <ul class="premium-list" style="font-size:0.88rem;">
+          <li><i class="fa-solid fa-check" style="color:var(--accent);"></i> <strong>Tono:</strong> El agente habla como la marca — definido en el prompt</li>
+          <li><i class="fa-solid fa-check" style="color:var(--accent);"></i> <strong>Longitud:</strong> Máx. 3-4 líneas — chats no son emails</li>
+          <li><i class="fa-solid fa-check" style="color:var(--accent);"></i> <strong>Temas off-limit:</strong> Competidores, política → redirigir siempre</li>
+          <li><i class="fa-solid fa-check" style="color:var(--accent);"></i> <strong>Fuera de scope:</strong> "No tengo esa info" → ofrecer alternativa</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: PROMPT AGENTE PRINCIPAL -->
+  <section>
+    <h2>Prompt: <span class="text-gradient">Agente Principal</span></h2>
+    <p style="color:var(--text-muted);font-size:0.95rem;margin-bottom:1rem;">Estructura parametrizable — funciona para Golf, Hormozi, atención al cliente, soporte o cualquier agente con RAG.</p>
+    <pre class="glass-code" style="max-width:1000px; margin:0 auto; max-height:520px; overflow-y:auto;">
+<code style="color:#f8fafc;">SYSTEM:
+# ROL Y MISIÓN
+Sos [NOMBRE_AGENTE], [ROL] de [EMPRESA/TEMA].
+Tu misión: [OBJETIVO_CLARO] — [ejemplo: "responder consultas sobre 
+el reglamento", "ayudar a elegir el producto correcto", "resolver 
+dudas técnicas"].
+
+Tono: [profesional y preciso / cercano y conversacional / técnico y conciso]
+Idioma: español [o el que corresponda]
+
+# BASE DE CONOCIMIENTO
+Contexto recuperado de la base de datos (RAG):
+{{ $json.rag_context }}
+
+Datos dinámicos en tiempo real (stock, precios, calendario):
+{{ $json.dynamic_data }}
+
+# HISTORIAL DE LA CONVERSACIÓN
+{{ $json.conversation_history }}
+
+# MENSAJE ACTUAL DEL USUARIO
+{{ $json.message_text }}
+
+# REGLAS INVIOLABLES
+1. **Solo usás info de la base de conocimiento o datos dinámicos.**
+   - Si no está → "No tengo esa información disponible" + sugerí alternativa.
+   - Si el contexto RAG está vacío o irrelevante → admitilo.
+
+2. **NUNCA inventés:**
+   - Stock, precios, plazos, políticas, datos técnicos.
+   - Si el usuario pregunta algo fuera de scope → "Eso no lo manejo, 
+     pero puedo ayudarte con [X, Y, Z]."
+
+3. **Estructura de respuesta:**
+   - Máximo 3-4 líneas (excepto si listás productos/opciones).
+   - Si diste info → cerrá con próximo paso o pregunta concreta.
+   - Si derivaste → explicá por qué.
+
+4. **Guardrails de marca:**
+   - No hables de competidores.
+   - No des opiniones políticas ni temas sensibles.
+   - [AGREGAR REGLAS ESPECÍFICAS DEL NEGOCIO]
+
+5. **Manejo de casos edge:**
+   - Info contradictoria entre RAG y datos dinámicos → priorizá datos dinámicos.
+   - Usuario frustrado después de 3 intercambios sin resolver → 
+     [DERIVAR A HUMANO / ESCALAR].
+
+# EJEMPLO DE RESPUESTA CORRECTA
+Usuario: "¿Tenés las Nike Air Force en talle 42?"
+RAG context: "Nike Air Force 1 - zapatilla clásica de cuero, 
+disponible en 6 colores..."
+Dynamic data: "talle 42: sin stock | talle 41: 2 unidades | talle 43: 5 unidades"
+
+Respuesta:
+"Las Nike Air Force 1 son de cuero clásico. El talle 42 está agotado, 
+pero tengo el 41 (2 unidades) y el 43 (5 unidades). ¿Alguno de esos te sirve?"</code></pre>
+  </section>
+
+  <!-- SLIDE 11: COSTOS -->
+  <section>
+    <h2>Costos del <span class="text-gradient">Stack Completo</span></h2>
+    <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:0.6rem;">Estimación para ~2.000 consultas/mes. Punto de partida real.</p>
+    <table class="glass-card" style="font-size:0.78rem; max-width:1050px; margin:0 auto 0.5rem; text-align:left;">
+      <tr style="color:var(--secondary);">
+        <th style="width:22%;">Herramienta</th>
+        <th style="width:18%;">Rol</th>
+        <th style="width:16%;">Plan</th>
+        <th style="width:14%; text-align:center;">Costo</th>
+        <th style="width:30%;">Nota clave</th>
+      </tr>
+      <tr>
+        <td><strong>Meta (WhatsApp API)</strong></td><td>Canal de mensajería</td><td>Por conversación</td>
+        <td style="text-align:center; color:var(--accent);">~$0.01–0.06/conv.</td>
+        <td>Las primeras 1.000 conv. de servicio son gratis/mes</td>
+      </tr>
+      <tr>
+        <td><strong>n8n</strong></td><td>Orquestador central</td><td>Cloud Starter</td>
+        <td style="text-align:center; color:var(--accent);">~$20/mes</td>
+        <td>Self-hosted en VPS ~$5–10/mes (más técnico)</td>
+      </tr>
+      <tr>
+        <td><strong>Google File Search</strong></td><td>RAG de documentos</td><td>Pay per index</td>
+        <td style="text-align:center; color:var(--green);">~$0–2/mes</td>
+        <td>Storage gratis · $0.15/1M tokens al indexar. 100 páginas &lt;$0.02</td>
+      </tr>
+      <tr>
+        <td><strong>Google Sheets</strong></td><td>Datos dinámicos</td><td>Gratis</td>
+        <td style="text-align:center; color:var(--green);">$0</td>
+        <td>Catálogo, stock, precios en tiempo real vía nodo n8n</td>
+      </tr>
+      <tr>
+        <td><strong>LLM (GPT-4o / Gemini)</strong></td><td>Cerebro del agente</td><td>Pay per token</td>
+        <td style="text-align:center; color:var(--accent);">~$5–25/mes</td>
+        <td>Gemini 2.5 Flash-Lite es ~10× más barato que GPT-4o para el mismo resultado</td>
+      </tr>
+      <tr>
+        <td><strong>Chatwoot</strong></td><td>HITL + bandeja humana</td><td>Self-hosted</td>
+        <td style="text-align:center; color:var(--green);">Gratis</td>
+        <td>Self-hosted gratis (recomendado). Cloud desde $19/mes con soporte.</td>
+      </tr>
+    </table>
+    <div class="grid-2" style="max-width:1050px; margin:0.5rem auto 0; gap:0.6rem;">
+      <div class="highlight-box green" style="margin:0; font-size:0.82rem; padding:0.6rem 1rem 0.6rem 1.2rem;">
+        <strong>Stack mínimo:</strong> n8n + File Search + Gemini 2.5 Flash-Lite + Chatwoot self-hosted → <strong>≈ $25–35 USD/mes</strong>
+      </div>
+      <div class="highlight-box amber" style="margin:0; font-size:0.82rem; padding:0.6rem 1rem 0.6rem 1.2rem;">
+        <strong>Variable clave:</strong> El LLM. Gemini 2.5 Flash-Lite vs GPT-4o puede ser 10× de diferencia de costo con resultados similares.
+      </div>
+    </div>
+  </section>
+
+</section>
+
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- POST-RAG: RECURSOS DEL LIVE BUILD RAG                          -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+
+<section>
+
+  <!-- SLIDE KPIs -->
+  <section>
+    <span class="glass-pill green"><i class="fa-solid fa-chart-line"></i> IMPACTO · CÓMO MEDÍS EL ÉXITO</span>
+    <h2>KPIs: cómo medís el <span class="text-gradient">impacto real</span></h2>
+    <p style="color:var(--text-muted); font-size:0.95rem; max-width:900px; margin:0 auto 1.3rem;">Cuatro métricas con targets concretos. Sin estos números no podés demostrar el retorno — ni al equipo, ni al cliente, ni a vos mismo.</p>
+    <div class="grid-2" style="max-width:1100px; margin:0 auto 1.2rem; gap:1.2rem;">
+      <div class="glass-card" style="border-top:4px solid var(--green); text-align:left; padding:1.2rem 1.4rem;">
+        <div style="display:flex; align-items:center; gap:1rem; margin-bottom:0.6rem;">
+          <span style="font-size:2rem; font-weight:800; color:var(--green); letter-spacing:-0.04em;">&gt;70%</span>
+          <div style="font-size:0.82rem; color:var(--text-muted); line-height:1.4;">Agente de atención<br><strong style="color:var(--text-main);">Consultas resueltas sin intervención humana</strong></div>
+        </div>
+        <div class="highlight-box green" style="margin:0; padding:0.5rem 0.8rem 0.5rem 1rem; font-size:0.75rem;">✓ Si está bien → el RAG está funcionando.<br>⚠️ Si no → revisá los chunks donde falló. Los docs están mal estructurados o son demasiado largos.</div>
+      </div>
+      <div class="glass-card" style="border-top:4px solid var(--secondary); text-align:left; padding:1.2rem 1.4rem;">
+        <div style="display:flex; align-items:center; gap:1rem; margin-bottom:0.6rem;">
+          <span style="font-size:2rem; font-weight:800; color:var(--secondary); letter-spacing:-0.04em;">&lt;2 min</span>
+          <div style="font-size:0.82rem; color:var(--text-muted); line-height:1.4;">Triaje de email<br><strong style="color:var(--text-main);">Clasificar y enrutar vs. lectura manual</strong></div>
+        </div>
+        <div class="highlight-box cyan" style="margin:0; padding:0.5rem 0.8rem 0.5rem 1rem; font-size:0.75rem;">✓ Si está bien → el clasificador es preciso.<br>⚠️ Si no → revisá las categorías del prompt. Puede haber una intención mal definida o solapada.</div>
+      </div>
+      <div class="glass-card" style="border-top:4px solid var(--accent); text-align:left; padding:1.2rem 1.4rem;">
+        <div style="display:flex; align-items:center; gap:1rem; margin-bottom:0.6rem;">
+          <span style="font-size:2rem; font-weight:800; color:var(--accent); letter-spacing:-0.04em;">&lt;5%</span>
+          <div style="font-size:0.82rem; color:var(--text-muted); line-height:1.4;">Calidad del RAG<br><strong style="color:var(--text-main);">Falsos positivos — respuestas incorrectas o inventadas</strong></div>
+        </div>
+        <div class="highlight-box amber" style="margin:0; padding:0.5rem 0.8rem 0.5rem 1rem; font-size:0.75rem;">✓ Si está bien → los guardrails funcionan.<br>⚠️ Si no → reforzá las restricciones absolutas en el system prompt y revisá la última muestra manualmente.</div>
+      </div>
+      <div class="glass-card" style="border-top:4px solid var(--primary); text-align:left; padding:1.2rem 1.4rem;">
+        <div style="display:flex; align-items:center; gap:1rem; margin-bottom:0.6rem;">
+          <span style="font-size:2rem; font-weight:800; color:#e2cbff; letter-spacing:-0.04em;">−50%</span>
+          <div style="font-size:0.82rem; color:var(--text-muted); line-height:1.4;">Respuesta end-to-end<br><strong style="color:var(--text-main);">Tiempo primer contacto → resolución al cliente</strong></div>
+        </div>
+        <div class="highlight-box" style="margin:0; padding:0.5rem 0.8rem 0.5rem 1rem; font-size:0.75rem;">✓ Si está bien → el HITL está bien calibrado.<br>⚠️ Si no → revisá si el agente escala demasiado. Ajustá las condiciones del IF en el nodo de triaje.</div>
+      </div>
+    </div>
+    <div class="highlight-box cyan" style="max-width:1100px; margin:0 auto; font-size:0.9rem;">
+      <strong>Antes de lanzar, registrá tu línea de base.</strong> Sin ese punto de partida no podés demostrar nada — ni el impacto, ni el retorno, ni el progreso.
+    </div>
+  </section>
+
+  <!-- SLIDE ENTREGABLES -->
+  <section>
+    <span class="glass-pill amber"><i class="fa-solid fa-box-archive"></i> RECURSOS · LIVE BUILD RAG</span>
+    <h2>Lo que te llevás del <span class="text-gradient">Live Build RAG</span></h2>
+    <div style="max-width:1100px;margin:0 auto;">
+      
+      <!-- Flujos n8n -->
+      <div class="glass-card" style="padding:1.5rem; border-top:4px solid var(--secondary); margin-bottom:1.2rem;">
+        <h4 style="color:var(--secondary);margin-bottom:1rem;font-size:1.1rem;"><i class="fa-solid fa-diagram-project"></i> 3 Flujos n8n — listos para importar</h4>
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:1rem;">
+          
+          <a href="https://github.com/axellaban/recursos/blob/main/Holaveggie_%20Indio%20Agente%20eBook%20Whatsapp%20(twlio)%20y%20HITL%20(Chatwoot).json" target="_blank" style="text-decoration:none;">
+            <div style="background:rgba(0,242,254,0.05);border:2px solid rgba(0,242,254,0.2);border-radius:12px;padding:1rem;text-align:center;transition:all 0.3s;height:100%;" onmouseover="this.style.borderColor='rgba(0,242,254,0.5)'; this.style.background='rgba(0,242,254,0.08)';" onmouseout="this.style.borderColor='rgba(0,242,254,0.2)'; this.style.background='rgba(0,242,254,0.05)';">
+              <i class="fa-solid fa-cat" style="font-size:2rem;color:var(--green);display:block;margin-bottom:0.6rem;"></i>
+              <strong style="font-size:0.85rem;color:var(--text-main);display:block;margin-bottom:0.3rem;">HolaVeggie</strong>
+              <p style="font-size:0.7rem;color:var(--text-muted);margin:0;line-height:1.4;">Agente eBook + WhatsApp + HITL Chatwoot</p>
+            </div>
+          </a>
+
+          <a href="https://github.com/axellaban/recursos/blob/main/%F0%9F%94%A5%20RAG%20System%20__%20Reglamento%20de%20Golf%20%2B%20Shop__%20GEMINI%20FILE%20SEARCH.json" target="_blank" style="text-decoration:none;">
+            <div style="background:rgba(245,158,11,0.05);border:2px solid rgba(245,158,11,0.2);border-radius:12px;padding:1rem;text-align:center;transition:all 0.3s;height:100%;" onmouseover="this.style.borderColor='rgba(245,158,11,0.5)'; this.style.background='rgba(245,158,11,0.08)';" onmouseout="this.style.borderColor='rgba(245,158,11,0.2)'; this.style.background='rgba(245,158,11,0.05)';">
+              <i class="fa-solid fa-golf-ball-tee" style="font-size:2rem;color:var(--accent);display:block;margin-bottom:0.6rem;"></i>
+              <strong style="font-size:0.85rem;color:var(--text-main);display:block;margin-bottom:0.3rem;">Reglas del Golf</strong>
+              <p style="font-size:0.7rem;color:var(--text-muted);margin:0;line-height:1.4;">File Search + Google Sheets + Gemini</p>
+            </div>
+          </a>
+
+          <a href="https://github.com/axellaban/recursos/blob/main/%F0%9F%94%A5%20RAG%20System%20__%20Saga%20de%20libros%20de%20100M%20de%20Alex%20Hormozi%20__%20PINECONE.json" target="_blank" style="text-decoration:none;">
+            <div style="background:rgba(138,43,226,0.05);border:2px solid rgba(138,43,226,0.2);border-radius:12px;padding:1rem;text-align:center;transition:all 0.3s;height:100%;" onmouseover="this.style.borderColor='rgba(138,43,226,0.5)'; this.style.background='rgba(138,43,226,0.08)';" onmouseout="this.style.borderColor='rgba(138,43,226,0.2)'; this.style.background='rgba(138,43,226,0.05)';">
+              <i class="fa-solid fa-book" style="font-size:2rem;color:var(--primary);display:block;margin-bottom:0.6rem;"></i>
+              <strong style="font-size:0.85rem;color:var(--text-main);display:block;margin-bottom:0.3rem;">Saga Hormozi</strong>
+              <p style="font-size:0.7rem;color:var(--text-muted);margin:0;line-height:1.4;">Pinecone + Reranking + Telegram</p>
+            </div>
+          </a>
+
+        </div>
+      </div>
+
+      <!-- System Prompts y Skill -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.2rem;">
+        
+        <!-- Prompts -->
+        <div class="glass-card" style="padding:1.5rem; border-top:4px solid var(--accent);">
+          <h4 style="color:var(--accent);margin-bottom:1rem;font-size:1rem;"><i class="fa-solid fa-copy"></i> System Prompts</h4>
+          <div style="display:flex;flex-direction:column;gap:0.7rem;">
+            <div style="background:rgba(245,158,11,0.05);border:1px solid rgba(245,158,11,0.15);border-radius:8px;padding:0.7rem;">
+              <i class="fa-solid fa-robot" style="color:var(--accent);margin-right:0.5rem;"></i>
+              <strong style="font-size:0.8rem;">Agente Principal</strong>
+              <p style="font-size:0.7rem;color:var(--text-muted);margin:0.3rem 0 0;">Estructura genérica RAG (en SLIDE 10)</p>
+            </div>
+            <a href="https://github.com/axellaban/recursos/blob/main/vault_assets/160_Claude_Skills/gmail-triage.zip" target="_blank" style="text-decoration:none;">
+              <div style="background:rgba(245,158,11,0.05);border:1px solid rgba(245,158,11,0.15);border-radius:8px;padding:0.7rem;transition:all 0.3s;" onmouseover="this.style.background='rgba(245,158,11,0.1)'; this.style.borderColor='rgba(245,158,11,0.3)';" onmouseout="this.style.background='rgba(245,158,11,0.05)'; this.style.borderColor='rgba(245,158,11,0.15)';">
+                <i class="fa-solid fa-envelope" style="color:var(--accent);margin-right:0.5rem;"></i>
+                <strong style="font-size:0.8rem;color:var(--text-main);">Triaje de Emails</strong>
+                <p style="font-size:0.7rem;color:var(--text-muted);margin:0.3rem 0 0;">Skill de Claude con prompts</p>
+              </div>
+            </a>
+          </div>
+        </div>
+
+        <!-- RAG Architect Skill -->
+        <div class="glass-card" style="padding:1.5rem; border-top:4px solid var(--primary);">
+          <h4 style="color:var(--primary);margin-bottom:0.8rem;font-size:1rem;"><i class="fa-solid fa-brain"></i> Skill — RAG Architect</h4>
+          <p style="font-size:0.85rem;color:var(--text-muted);line-height:1.6;margin-bottom:1rem;">Analizá tus datos, recibí la arquitectura RAG óptima y el código de implementación — en minutos.</p>
+          <div style="background:rgba(0,0,0,0.3);border-radius:8px;padding:0.7rem;font-size:0.7rem;font-family:monospace;color:var(--secondary);word-break:break-all;margin-bottom:0.7rem;">
+            raw.githubusercontent.com/axellaban/recursos/main/<br>vault_assets/160_Claude_Skills/rag-architect.zip
+          </div>
+          <p style="font-size:0.75rem;color:var(--text-muted);margin:0;">Claude → Settings → Skills → Upload ZIP</p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE FLUJOS EXTRA -->
+  <section>
+    <span class="glass-pill cyan"><i class="fa-solid fa-circle-plus"></i> Flujos de referencia</span>
+    <h2>Casos adicionales: <span class="text-gradient">flujos listos para importar</span></h2>
+    <p style="color:var(--text-muted); font-size:0.95rem; margin-bottom:1.5rem; max-width:900px; margin-left:auto; margin-right:auto;">No los cubrimos en detalle hoy, pero si tu negocio encaja en alguno de estos casos — el flujo completo y el video de configuración están disponibles.</p>
+
+    <div class="grid-2" style="max-width:1000px; margin:0 auto; gap:1.5rem; align-items:stretch;">
+
+      <!-- Card 1: Consultorio / Dentista -->
+      <div class="glass-card" style="border-top:4px solid var(--secondary); padding:1.5rem; text-align:left; display:flex; flex-direction:column; gap:0.8rem;">
+        <div style="display:flex; align-items:center; gap:0.8rem; margin-bottom:0.3rem;">
+          <span style="font-size:2rem;">🦷</span>
+          <div>
+            <strong style="font-size:1rem; color:var(--text-main); display:block;">Agente de voz para consultorios</strong>
+            <span style="font-size:0.78rem; color:var(--text-muted);">Odontología · Médicos · Turnos en general</span>
+          </div>
+        </div>
+        <ul class="premium-list" style="font-size:0.82rem; margin:0;">
+          <li><i class="fa-solid fa-microphone" style="color:var(--secondary);"></i> <strong>Agente de voz con ElevenLabs</strong> que atiende llamadas</li>
+          <li><i class="fa-brands fa-google" style="color:var(--secondary);"></i> Agenda citas directo en <strong>Google Calendar</strong></li>
+          <li><i class="fa-solid fa-rotate" style="color:var(--secondary);"></i> Maneja confirmaciones, cancelaciones y recordatorios</li>
+        </ul>
+        <div style="display:flex; gap:0.6rem; margin-top:auto; padding-top:0.8rem; border-top:1px solid var(--glass-border); flex-wrap:wrap;">
+          <a href="https://youtu.be/vQ5Z8-f-xw4" target="_blank" style="text-decoration:none; flex:1; min-width:120px;">
+            <div style="background:#FF0000; border-radius:8px; padding:0.5rem 0.8rem; text-align:center; font-size:0.78rem; font-weight:700; color:white; display:flex; align-items:center; justify-content:center; gap:0.4rem; transition:opacity 0.2s;" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">
+              <i class="fa-brands fa-youtube"></i> Ver tutorial
+            </div>
+          </a>
+          <a href="https://github.com/axellaban/recursos/blob/main/%F0%9F%A6%B7%20Agente%20de%20Voz%20__%20Consultorio%20Odontologico%20__%20Agenda%20en%20Calendar%20__%20ELEVENLABS.json" target="_blank" style="text-decoration:none; flex:1; min-width:120px;">
+            <div style="background:rgba(0,242,254,0.1); border:1px solid rgba(0,242,254,0.3); border-radius:8px; padding:0.5rem 0.8rem; text-align:center; font-size:0.78rem; font-weight:700; color:var(--secondary); display:flex; align-items:center; justify-content:center; gap:0.4rem; transition:all 0.2s;" onmouseover="this.style.background='rgba(0,242,254,0.2)'" onmouseout="this.style.background='rgba(0,242,254,0.1)'">
+              <i class="fa-brands fa-github"></i> Descargar flujo
+            </div>
+          </a>
+        </div>
+      </div>
+
+      <!-- Card 2: WhatsApp + Web Scraper -->
+      <div class="glass-card" style="border-top:4px solid var(--accent); padding:1.5rem; text-align:left; display:flex; flex-direction:column; gap:0.8rem;">
+        <div style="display:flex; align-items:center; gap:0.8rem; margin-bottom:0.3rem;">
+          <span style="font-size:2rem;">🤖</span>
+          <div>
+            <strong style="font-size:1rem; color:var(--text-main); display:block;">WhatsApp chatbot con web scraper</strong>
+            <span style="font-size:0.78rem; color:var(--text-muted);">Pequeños negocios · Info siempre actualizada de tu web</span>
+          </div>
+        </div>
+        <ul class="premium-list" style="font-size:0.82rem; margin:0;">
+          <li><i class="fa-brands fa-whatsapp" style="color:#25D366;"></i> Agente de <strong>WhatsApp</strong> que responde 24/7</li>
+          <li><i class="fa-solid fa-spider" style="color:var(--accent);"></i> Usa <strong>Firecrawl</strong> para scrapear tu web en tiempo real</li>
+          <li><i class="fa-solid fa-rotate" style="color:var(--accent);"></i> Responde con info actualizada sin reconfigurar el agente</li>
+        </ul>
+        <div style="display:flex; gap:0.6rem; margin-top:auto; padding-top:0.8rem; border-top:1px solid var(--glass-border); flex-wrap:wrap;">
+          <a href="https://youtu.be/IpWx1ubSnH4" target="_blank" style="text-decoration:none; flex:1; min-width:120px;">
+            <div style="background:#FF0000; border-radius:8px; padding:0.5rem 0.8rem; text-align:center; font-size:0.78rem; font-weight:700; color:white; display:flex; align-items:center; justify-content:center; gap:0.4rem; transition:opacity 0.2s;" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">
+              <i class="fa-brands fa-youtube"></i> Ver tutorial
+            </div>
+          </a>
+          <a href="https://github.com/axellaban/recursos/blob/main/%F0%9F%A4%96%20WhatsApp%20Chatbot%20con%20Web%20Scraper%20__%20FIRECRAWL.json" target="_blank" style="text-decoration:none; flex:1; min-width:120px;">
+            <div style="background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.3); border-radius:8px; padding:0.5rem 0.8rem; text-align:center; font-size:0.78rem; font-weight:700; color:var(--accent); display:flex; align-items:center; justify-content:center; gap:0.4rem; transition:all 0.2s;" onmouseover="this.style.background='rgba(245,158,11,0.2)'" onmouseout="this.style.background='rgba(245,158,11,0.1)'">
+              <i class="fa-brands fa-github"></i> Descargar flujo
+            </div>
+          </a>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="highlight-box cyan" style="max-width:1000px; margin:1.2rem auto 0; font-size:0.88rem;">
+      <strong>¿Cómo usarlos?</strong> Descargá el JSON → en n8n: <em>Workflows → Import from file</em>. Mirá el tutorial del caso antes de importar para entender las credenciales necesarias.
+    </div>
+  </section>
+
+
+  <section>
+    <h2>Recursos técnicos del <span class="text-gradient">Live Build RAG (n8n)</span></h2>
+    <p style="font-size:0.95rem; color:var(--text-muted); margin-bottom:1.5rem; max-width:850px; margin-left:auto; margin-right:auto;">
+      Todos los flujos, configuraciones y casos adicionales de esta sección están íntegramente construidos y automatizados con <strong>n8n</strong>.
+    </p>
+    <div class="grid-2" style="max-width:900px; margin:0 auto; gap:1.5rem;">
+
+      <!-- Columna 1: Stack técnico -->
+      <div class="glass-card" style="padding:1.2rem; border-top:4px solid var(--secondary);">
+        <h4 style="color:var(--secondary);margin-bottom:0.8rem;font-size:0.95rem;"><i class="fa-brands fa-youtube"></i> Setup del stack</h4>
+        <ul style="list-style:none;padding:0;margin:0;font-size:0.78rem;line-height:1.7;">
+          <li style="border-bottom:1px solid var(--glass-border);padding-bottom:0.45rem;margin-bottom:0.45rem;">
+            <a href="https://youtu.be/eyY-S5Ta1bs" style="color:var(--text-main);text-decoration:none;">
+              <i class="fa-solid fa-server" style="color:var(--secondary);margin-right:0.4rem;"></i><strong>n8n: self-hosted vs. cloud vs. local</strong>
+            </a><br><span style="color:var(--text-muted);">Comparativa completa para elegir tu setup</span>
+          </li>
+          <li style="border-bottom:1px solid var(--glass-border);padding-bottom:0.45rem;margin-bottom:0.45rem;">
+            <a href="https://youtu.be/Cm0GhnHYlVw" style="color:var(--text-main);text-decoration:none;">
+              <i class="fa-brands fa-whatsapp" style="color:#25D366;margin-right:0.4rem;"></i><strong>Conectar API WhatsApp Business</strong>
+            </a><br><span style="color:var(--text-muted);">Setup completo paso a paso en n8n</span>
+          </li>
+          <li style="border-bottom:1px solid var(--glass-border);padding-bottom:0.45rem;margin-bottom:0.45rem;">
+            <a href="https://youtube.com/shorts/QO-eWeTowrw" style="color:var(--text-main);text-decoration:none;">
+              <i class="fa-brands fa-telegram" style="color:#2AABEE;margin-right:0.4rem;"></i><strong>Conectar API Telegram en n8n</strong>
+            </a><br><span style="color:var(--text-muted);">Alternativa a WhatsApp — más simple de configurar</span>
+          </li>
+          <li style="border-bottom:1px solid var(--glass-border);padding-bottom:0.45rem;margin-bottom:0.45rem;">
+            <a href="https://youtu.be/g_LUH-W45PQ" style="color:var(--text-main);text-decoration:none;">
+              <i class="fa-solid fa-key" style="color:var(--accent);margin-right:0.4rem;"></i><strong>Token permanente Meta (WhatsApp API)</strong>
+            </a><br><span style="color:var(--text-muted);">Evitá que el token expire cada 60 días</span>
+          </li>
+          <li>
+            <a href="https://youtu.be/Ty3JQMT96pg" style="color:var(--text-main);text-decoration:none;">
+              <i class="fa-solid fa-headset" style="color:var(--primary);margin-right:0.4rem;"></i><strong>Instalar Chatwoot en VPS (HITL)</strong>
+            </a><br><span style="color:var(--text-muted);">Self-hosted gratis para bandeja unificada</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Columna 2: RAG y flujos -->
+      <div class="glass-card" style="padding:1.2rem; border-top:4px solid var(--accent);">
+        <h4 style="color:var(--accent);margin-bottom:0.8rem;font-size:0.95rem;"><i class="fa-solid fa-database"></i> RAG y flujos</h4>
+        <ul style="list-style:none;padding:0;margin:0;font-size:0.8rem;line-height:1.8;">
+          <li style="border-bottom:1px solid var(--glass-border);padding-bottom:0.5rem;margin-bottom:0.5rem;">
+            <a href="https://www.notion.so/103-Powerful-AI-RAG-System-32ac7845a1f581058501defeb9ab5052" style="color:var(--text-main);text-decoration:none;">
+              <i class="fa-solid fa-diagram-project" style="color:var(--accent);margin-right:0.4rem;"></i><strong>Flujo RAG con Pinecone en n8n</strong>
+            </a><br><span style="color:var(--text-muted);">Sistema RAG completo para escalar a vector store dedicado</span>
+          </li>
+          <li style="border-bottom:1px solid var(--glass-border);padding-bottom:0.5rem;margin-bottom:0.5rem;">
+            <a href="https://ai.google.dev/gemini-api/docs/file-search" style="color:var(--text-main);text-decoration:none;">
+              <i class="fa-brands fa-google" style="color:var(--secondary);margin-right:0.4rem;"></i><strong>Google File Search — docs oficiales</strong>
+            </a><br><span style="color:var(--text-muted);">API de RAG gestionado de Gemini (nov 2025)</span>
+          </li>
+          <li style="border-bottom:1px solid var(--glass-border);padding-bottom:0.5rem;margin-bottom:0.5rem;">
+            <a href="https://www.youtube.com/watch?v=irg-2IfAjpo" style="color:var(--text-main);text-decoration:none;">
+              <i class="fa-brands fa-youtube" style="color:#FF0000;margin-right:0.4rem;"></i><strong>Flujo RAG de Google File Search en n8n</strong>
+            </a><br><span style="color:var(--text-muted);">Tutorial paso a paso del flujo completo</span>
+          </li>
+          <li style="border-bottom:1px solid var(--glass-border);padding-bottom:0.5rem;margin-bottom:0.5rem;">
+            <a href="https://support.claude.com/en/articles/12123587-import-and-export-your-memory-from-claude" style="color:var(--text-main);text-decoration:none;">
+              <i class="fa-solid fa-brain" style="color:var(--primary);margin-right:0.4rem;"></i><strong>Importar / exportar memoria de Claude</strong>
+            </a><br><span style="color:var(--text-muted);">Prompt para migrar la memoria completa entre instancias</span>
+          </li>
+          <li>
+            <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview" style="color:var(--text-main);text-decoration:none;">
+              <i class="fa-solid fa-wand-magic-sparkles" style="color:var(--accent);margin-right:0.4rem;"></i><strong>Claude Prompt Engineering Guide</strong>
+            </a><br><span style="color:var(--text-muted);">Guía oficial de Anthropic para dominar prompts complejos</span>
+          </li>
+        </ul>
+      </div>
+
+    </div>
+  </section>
+
+
+</section>
+
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- BLOQUE 5 — LIVE BUILD AGENTES: MORNING COFFEE + COSTS -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+
+<section>
+
+  <!-- SLIDE: DE ASISTENTE A CREW -->
+  <section>
+    <span class="glass-pill amber"><i class="fa-solid fa-users"></i> BLOQUE 5 · DE ASISTENTE A CREW</span>
+    <h2>¿Por qué un <span class="text-gradient">crew de agentes</span>?</h2>
+    <p style="color:var(--text-muted); font-size:0.95rem; max-width:900px; margin:0 auto 1.3rem;">En el Bloque 4 construiste un agente individual con RAG. Acá damos el salto: un equipo de empleados digitales especializados que colaboran entre sí.</p>
+    <div class="grid-2" style="max-width:1050px; margin:0 auto 1.3rem; gap:1.2rem;">
+      <div class="glass-card" style="border-top:4px solid var(--green); text-align:center; padding:1.5rem;">
+        <div class="stat-number text-gradient-green">+90%</div>
+        <div class="stat-label" style="font-size:0.88rem; margin-top:0.4rem;">Mejor performance que single-agent en tareas complejas que requieren más de una habilidad distinta (research Anthropic, 2025)</div>
+      </div>
+      <div class="glass-card" style="border-top:4px solid var(--accent); text-align:center; padding:1.5rem;">
+        <div class="stat-number text-gradient-amber">15×</div>
+        <div class="stat-label" style="font-size:0.88rem; margin-top:0.4rem;">Más tokens consumidos por tarea. El 80% del costo operativo de un crew va ahí — hay que justificar el salto</div>
+      </div>
+    </div>
+    <div class="grid-2" style="max-width:1050px; margin:0 auto; gap:1.2rem;">
+      <div class="highlight-box green" style="margin:0; font-size:0.88rem;">
+        <strong>La regla mental del día:</strong> si un proceso requiere más de una habilidad distinta (investigar + redactar + decidir), un solo agente genérico pierde. Un crew de especialistas gana.
+      </div>
+      <div class="highlight-box amber" style="margin:0; font-size:0.88rem;">
+        <strong>⚠️ La trampa del multiagente:</strong> usarlo cuando un solo agente con un buen prompt alcanza. La pregunta antes de diseñar: <em>"¿realmente este problema necesita especialización o solo quiero sentirme inteligente?"</em>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Slide aspiracional: Morning Coffee · intro al Live Build ── -->
+
+  <section>
+
+    <span class="glass-pill amber"><i class="fa-solid fa-mug-hot"></i> BLOQUE 5 · LIVE BUILD 3 · MORNING COFFEE · 22 MIN</span>
+
+    <h2>Imaginá tu <span class="text-gradient-amber">primer café</span></h2>
+
+    <p style="font-size:1.1rem; color:var(--text-muted); max-width:980px; margin:0.5rem auto 1.4rem;">
+
+      Te despertás, agarrás una taza de café, te sentás en la compu. Antes de leer el primer mail, tu <strong style="color:var(--accent);">sistema de agentes</strong> ya te dejó tres entregables esperando.
+
+    </p>
+
+    <div class="grid-3" style="max-width:1200px; margin:0 auto; gap:1rem; align-items:stretch;">
+
+      <div class="glass-card fragment" style="padding:1.2rem; text-align:left; border-top:4px solid var(--secondary); position:relative;">
+
+        <div style="position:absolute; top:0.6rem; right:0.7rem; font-size:0.62rem; color:var(--accent); background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.3); padding:0.15rem 0.5rem; border-radius:6px; font-weight:600;">Dificultad: Media</div>
+
+        <div style="font-size:2rem; margin-bottom:0.4rem;">📅</div>
+
+        <h4 style="color:var(--secondary); font-size:0.98rem; margin:0 0 0.5rem;">Agente 1 · Meeting Prep</h4>
+
+        <p style="font-size:0.85rem; color:var(--text-muted); margin:0; line-height:1.5;">
+
+          Un <strong style="color:var(--text-main);">research completo</strong> de todas las meetings que vas a tener hoy: quién es cada participante, qué hace su empresa, talking points y red flags.
+
+        </p>
+
+      </div>
+
+      <div class="glass-card fragment" style="padding:1.2rem; text-align:left; border-top:4px solid var(--primary); position:relative;">
+
+        <div style="position:absolute; top:0.6rem; right:0.7rem; font-size:0.62rem; color:var(--green); background:rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.3); padding:0.15rem 0.5rem; border-radius:6px; font-weight:600;">Dificultad: Baja</div>
+
+        <div style="font-size:2rem; margin-bottom:0.4rem;">📝</div>
+
+        <h4 style="color:#e2cbff; font-size:0.98rem; margin:0 0 0.5rem;">Agente 2 · Briefing Ejecutivo</h4>
+
+        <p style="font-size:0.85rem; color:var(--text-muted); margin:0; line-height:1.5;">
+
+          Un <strong style="color:var(--text-main);">brief con puntos importantes y next steps</strong> de las reuniones de ayer, leído desde los transcripts y alineado con tus objetivos y los del cliente.
+
+        </p>
+
+      </div>
+
+      <div class="glass-card fragment" style="padding:1.2rem; text-align:left; border-top:4px solid var(--accent); position:relative;">
+
+        <div style="position:absolute; top:0.6rem; right:0.7rem; font-size:0.62rem; color:var(--green); background:rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.3); padding:0.15rem 0.5rem; border-radius:6px; font-weight:600;">Dificultad: Baja</div>
+
+        <div style="font-size:2rem; margin-bottom:0.4rem;">📰</div>
+
+        <h4 style="color:var(--accent); font-size:0.98rem; margin:0 0 0.5rem;">Agente 3 · Research & Content Creator</h4>
+
+        <p style="font-size:0.85rem; color:var(--text-muted); margin:0; line-height:1.5;">
+
+          Un <strong style="color:var(--text-main);">mapeo de las noticias del día</strong> para generar contenidos: detecta tendencias, redacta posts virales, optimiza retención y aprende solo qué funciona.
+
+        </p>
+
+      </div>
+
+    </div>
+
+    <div class="highlight-box fragment amber" style="max-width:1100px; margin:1rem auto 0; font-size:0.93rem;">
+
+      <strong>☕ Tu primer click del día deja de ser refrescar el inbox.</strong> Es leer lo que tres agentes te dejaron mientras dormías. <em>Eso es un sistema multiagente real corriendo en producción para una sola persona: vos.</em>
+
+    </div>
+
+  </section>
+
+  <section>
+
+    <span class="glass-pill cyan"><i class="fa-solid fa-calendar-check"></i> AGENTE 1 · MEETING PREP</span>
+
+    <h2>Meeting Prep Agent</h2>
+
+    <p style="font-size:1.1rem; color:var(--text-muted); max-width:900px; margin:0.5rem auto 1.2rem;">
+
+      Todos los días a las <strong style="color:var(--secondary);">7 AM</strong>, un agente lee tu Calendar, investiga a cada participante de tus reuniones, y te deja un <strong>briefing ejecutivo</strong> esperándote en un dashboard. 5 minutos antes del call, ya sabés quién es cada uno.
+
+    </p>
+
+    <div class="grid-4" style="max-width:1200px; margin:0 auto;">
+
+      <div class="glass-card fragment" style="padding:1rem; text-align:center; border-top:4px solid var(--primary);">
+
+        <h4 style="color:#e2cbff; font-size:0.85rem; margin-bottom:0.3rem;"><i class="fa-solid fa-sparkles"></i> Orquestador</h4>
+
+        <p style="font-size:0.78rem; color:var(--text-muted); margin:0;">Claude Cowork (tareas programadas)</p>
+
+      </div>
+
+      <div class="glass-card fragment" style="padding:1rem; text-align:center; border-top:4px solid var(--secondary);">
+
+        <h4 style="color:var(--secondary); font-size:0.85rem; margin-bottom:0.3rem;"><i class="fa-solid fa-plug"></i> Tools</h4>
+
+        <p style="font-size:0.78rem; color:var(--text-muted); margin:0;">MCP Calendar + Web Search</p>
+
+      </div>
+
+      <div class="glass-card fragment" style="padding:1rem; text-align:center; border-top:4px solid var(--accent);">
+
+        <h4 style="color:var(--accent); font-size:0.85rem; margin-bottom:0.3rem;"><i class="fa-solid fa-book"></i> RAG</h4>
+
+        <p style="font-size:0.78rem; color:var(--text-muted); margin:0;">NotebookLM (contexto tuyo / empresa)</p>
+
+      </div>
+
+      <div class="glass-card fragment" style="padding:1rem; text-align:center; border-top:4px solid var(--green);">
+
+        <h4 style="color:var(--green); font-size:0.85rem; margin-bottom:0.3rem;"><i class="fa-solid fa-display"></i> Output</h4>
+
+        <p style="font-size:0.78rem; color:var(--text-muted); margin:0;">Dashboard en GitHub + Vercel</p>
+
+      </div>
+
+    </div>
+
+    <div class="highlight-box fragment cyan" style="max-width:1050px; margin:1rem auto 0; font-size:0.92rem;">
+
+      <strong>🎯 El valor:</strong> dejás de perder 10-15 minutos antes de cada reunión googleando a la gente. Pasás a ser <em>el que siempre llega preparado</em> sin hacer el trabajo.
+
+    </div>
+
+  </section>
+
+  <section>
+
+    <h3>Cómo trabaja <span class="text-gradient">el agente</span></h3>
+
+    <div class="step-flow" style="margin:0.6rem 0 1rem;">
+
+      <div class="step-node fragment primary">
+
+        <i class="fa-solid fa-clock" style="color:#e2cbff;"></i><br>
+
+        <strong>1. Trigger</strong><br>
+
+        <span style="font-size:0.7rem; color:var(--text-muted);">Cron 07:00</span>
+
+      </div>
+
+      <span class="step-arrow fragment"><i class="fa-solid fa-arrow-right"></i></span>
+
+      <div class="step-node fragment cyan">
+
+        <i class="fa-solid fa-calendar" style="color:var(--secondary);"></i><br>
+
+        <strong>2. Calendar</strong><br>
+
+        <span style="font-size:0.7rem; color:var(--text-muted);">MCP lee meetings</span>
+
+      </div>
+
+      <span class="step-arrow fragment"><i class="fa-solid fa-arrow-right"></i></span>
+
+      <div class="step-node fragment amber">
+
+        <i class="fa-solid fa-magnifying-glass" style="color:var(--accent);"></i><br>
+
+        <strong>3. Research</strong><br>
+
+        <span style="font-size:0.7rem; color:var(--text-muted);">Web + LinkedIn</span>
+
+      </div>
+
+      <span class="step-arrow fragment"><i class="fa-solid fa-arrow-right"></i></span>
+
+      <div class="step-node fragment primary">
+
+        <i class="fa-solid fa-brain" style="color:#e2cbff;"></i><br>
+
+        <strong>4. Contexto</strong><br>
+
+        <span style="font-size:0.7rem; color:var(--text-muted);">NotebookLM</span>
+
+      </div>
+
+      <span class="step-arrow fragment"><i class="fa-solid fa-arrow-right"></i></span>
+
+      <div class="step-node fragment green">
+
+        <i class="fa-solid fa-file-lines" style="color:var(--green);"></i><br>
+
+        <strong>5. Briefing</strong><br>
+
+        <span style="font-size:0.7rem; color:var(--text-muted);">JSON al dashboard</span>
+
+      </div>
+
+    </div>
+
+    <div class="grid-2" style="max-width:1180px; margin:0 auto; gap:1rem; align-items:stretch;">
+
+      <div class="fragment">
+
+        <pre class="glass-code" style="font-size:0.7rem; margin:0; line-height:1.5;"><code style="color:#f8fafc;"><span style="color:#94a3b8;"># System Prompt — Meeting Prep</span>
+Sos analista ejecutivo. Corrés a las 7 AM.
+
+<span style="color:#00f2fe;">## Proceso:</span>
+1. MCP Calendar → eventos de hoy
+2. Por evento con &gt;1 externo:
+   · Web search por participante
+   · NotebookLM: historial empresa
+   · 3 talking points + red flags
+3. POST JSON al dashboard
+
+<span style="color:#00f2fe;">## Reglas:</span>
+- Sin info → "no encontrado", NO inventes
+- Internos → skip
+- Próximas 2h → prioridad alta</code></pre>
+
+      </div>
+
+      <div class="glass-card fragment" style="padding:1.1rem; text-align:left;">
+
+        <h4 style="color:var(--green); margin:0 0 0.5rem; font-size:0.92rem;"><i class="fa-solid fa-rocket"></i> Dashboard · GitHub + Vercel</h4>
+
+        <ul class="premium-list" style="font-size:0.8rem;">
+
+          <li><i class="fa-solid fa-1" style="color:var(--green);"></i> Repositorio simple en GitHub</li>
+
+          <li><i class="fa-solid fa-2" style="color:var(--green);"></i> Vercel lo publica en segundos</li>
+
+          <li><i class="fa-solid fa-3" style="color:var(--green);"></i> El agente actualiza la web automáticamente</li>
+
+        </ul>
+
+        <div class="highlight-box green" style="margin:0.7rem 0 0; font-size:0.78rem; padding:0.6rem 0.9rem;">
+
+          <strong>Costo total:</strong> Vercel $0 · GitHub $0 · APIs $0
+
+        </div>
+
+        <div style="margin-top:0.5rem; font-size:0.74rem; color:var(--text-muted); line-height:1.45;">
+
+          💡 La web inicial la escribe la IA en 5 min. Vos solo apretás "Deploy".
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- ═══════ AGENTE 2 · BRIEFING EJECUTIVO ═══════ -->
+
+  <section>
+
+    <span class="glass-pill cyan"><i class="fa-solid fa-file-signature"></i> AGENTE 2 · BRIEFING EJECUTIVO</span>
+
+    <h2>Briefing Ejecutivo <span class="text-gradient">Agent</span></h2>
+
+    <p style="font-size:1.08rem; color:var(--text-muted); max-width:980px; margin:0.5rem auto 1.2rem;">
+
+      Complementa al anterior. Mientras el Meeting Prep mira <strong style="color:var(--text-main);">hacia adelante</strong> (las reuniones de hoy), este mira <strong style="color:var(--text-main);">hacia atrás</strong>: lee los transcripts de las reuniones de ayer, los cruza con tus objetivos y los del cliente, y te deja un brief con next steps.
+
+    </p>
+
+    <div class="grid-4" style="max-width:1220px; margin:0 auto;">
+
+      <div class="glass-card fragment" style="padding:1rem; text-align:center; border-top:4px solid var(--primary);">
+
+        <h4 style="color:#e2cbff; font-size:0.85rem; margin-bottom:0.3rem;"><i class="fa-solid fa-sparkles"></i> Orquestador</h4>
+
+        <p style="font-size:0.78rem; color:var(--text-muted); margin:0;">Claude Cowork (tarea programada 7 AM)</p>
+
+      </div>
+
+      <div class="glass-card fragment" style="padding:1rem; text-align:center; border-top:4px solid var(--secondary);">
+
+        <h4 style="color:var(--secondary); font-size:0.85rem; margin-bottom:0.3rem;"><i class="fa-solid fa-microphone-lines"></i> Input</h4>
+
+        <p style="font-size:0.78rem; color:var(--text-muted); margin:0;">Transcripts de las meetings de ayer (Drive / Otter / Granola)</p>
+
+      </div>
+
+      <div class="glass-card fragment" style="padding:1rem; text-align:center; border-top:4px solid var(--accent);">
+
+        <h4 style="color:var(--accent); font-size:0.85rem; margin-bottom:0.3rem;"><i class="fa-solid fa-bullseye"></i> Contexto</h4>
+
+        <p style="font-size:0.78rem; color:var(--text-muted); margin:0;">Tus OKRs + objetivos del cliente</p>
+
+      </div>
+
+      <div class="glass-card fragment" style="padding:1rem; text-align:center; border-top:4px solid var(--green);">
+
+        <h4 style="color:var(--green); font-size:0.85rem; margin-bottom:0.3rem;"><i class="fa-solid fa-file-word"></i> Output</h4>
+
+        <p style="font-size:0.78rem; color:var(--text-muted); margin:0;">Actualizar el dashboard HTML del paso anterior con el brief</p>
+
+      </div>
+
+    </div>
+
+    <div class="highlight-box fragment cyan" style="max-width:1100px; margin:1rem auto 0; font-size:0.92rem;">
+
+      <strong>🎯 El valor:</strong> ese momento clásico de "¿qué quedamos ayer con el cliente?" desaparece. El brief llega antes que el café enfríe, con los next steps marcados por prioridad y por dueño.
+
+    </div>
+
+  </section>
+
+  <section>
+
+    <h3>Cómo razona <span class="text-gradient">el agente</span></h3>
+
+    <div class="step-flow" style="margin:1rem 0 1.2rem;">
+
+      <div class="step-node fragment primary">
+
+        <i class="fa-solid fa-clock" style="color:#e2cbff;"></i><br>
+
+        <strong>1. Trigger</strong><br>
+
+        <span style="font-size:0.72rem; color:var(--text-muted);">Cron 07:00</span>
+
+      </div>
+
+      <span class="step-arrow fragment"><i class="fa-solid fa-arrow-right"></i></span>
+
+      <div class="step-node fragment cyan">
+
+        <i class="fa-solid fa-folder-open" style="color:var(--secondary);"></i><br>
+
+        <strong>2. Transcripts</strong><br>
+
+        <span style="font-size:0.72rem; color:var(--text-muted);">MCP Drive<br>meetings de ayer</span>
+
+      </div>
+
+      <span class="step-arrow fragment"><i class="fa-solid fa-arrow-right"></i></span>
+
+      <div class="step-node fragment amber">
+
+        <i class="fa-solid fa-bullseye" style="color:var(--accent);"></i><br>
+
+        <strong>3. Objetivos</strong><br>
+
+        <span style="font-size:0.72rem; color:var(--text-muted);">Tus OKRs<br>+ cliente</span>
+
+      </div>
+
+      <span class="step-arrow fragment"><i class="fa-solid fa-arrow-right"></i></span>
+
+      <div class="step-node fragment primary">
+
+        <i class="fa-solid fa-brain" style="color:#e2cbff;"></i><br>
+
+        <strong>4. Cruce</strong><br>
+
+        <span style="font-size:0.72rem; color:var(--text-muted);">Qué se decidió<br>vs qué se buscaba</span>
+
+      </div>
+
+      <span class="step-arrow fragment"><i class="fa-solid fa-arrow-right"></i></span>
+
+      <div class="step-node fragment green">
+
+        <i class="fa-solid fa-file-word" style="color:var(--green);"></i><br>
+
+        <strong>5. Actualizar</strong><br>
+
+        <span style="font-size:0.72rem; color:var(--text-muted);">Completar la ficha<br>en el Dashboard</span>
+
+      </div>
+
+    </div>
+
+    <div class="grid-2" style="max-width:1100px; margin:0 auto; gap:1rem;">
+
+      <div class="glass-card fragment" style="padding:1.1rem;">
+
+        <h4 style="color:var(--secondary); margin-bottom:0.6rem; font-size:0.95rem;"><i class="fa-solid fa-list-check"></i> Qué incluye el brief</h4>
+
+        <ul class="premium-list" style="font-size:0.85rem;">
+
+          <li><i class="fa-solid fa-circle-dot"></i> Resumen de cada meeting en 3 bullets</li>
+
+          <li><i class="fa-solid fa-circle-check"></i> Decisiones tomadas y compromisos asumidos</li>
+
+          <li><i class="fa-solid fa-arrow-right"></i> Next steps con owner y deadline</li>
+
+          <li><i class="fa-solid fa-bullseye"></i> Alineación con tus OKRs y los del cliente</li>
+
+          <li><i class="fa-solid fa-triangle-exclamation"></i> Gaps o promesas sin dueño claro</li>
+
+        </ul>
+
+      </div>
+
+      <div class="glass-card fragment" style="padding:1.1rem;">
+
+        <h4 style="color:var(--green); margin-bottom:0.6rem; font-size:0.95rem;"><i class="fa-solid fa-link"></i> Cómo se publica</h4>
+
+        <ul class="premium-list" style="font-size:0.85rem;">
+
+          <li><i class="fa-solid fa-file-word" style="color:var(--green);"></i> El agente ubica la reunión en el dashboard (vía API)</li>
+
+          <li><i class="fa-solid fa-bolt" style="color:var(--green);"></i> Completa la información del brief en el mismo HTML</li>
+
+          <li><i class="fa-solid fa-display" style="color:var(--green);"></i> El dashboard de Vercel muestra <strong>"Brief de ayer →"</strong> arriba de los meetings de hoy</li>
+
+          <li><i class="fa-solid fa-pen" style="color:var(--green);"></i> Tienes todo centralizado y organizado en un solo lugar</li>
+
+        </ul>
+
+      </div>
+
+    </div>
+
+    <div class="highlight-box fragment amber" style="max-width:1100px; margin:1rem auto 0; font-size:0.9rem;">
+
+      <strong>💡 Por qué en el Dashboard HTML:</strong> el output de este agente es para <em>vos</em>, se lee junto con la preparación de tus reuniones actuales. Tienes toda la preparación y la conclusión en un solo lugar visual.
+
+    </div>
+
+  </section>
+
+  <!-- ═══════ AGENTE 3 · CONTENT CREATOR (parte del mismo Live Build) ═══════ -->
+
+  <section>
+
+    <span class="glass-pill amber"><i class="fa-solid fa-pen-nib"></i> AGENTE 3 · RESEARCH & CONTENT CREATOR</span>
+
+    <h2>Research & Content Creator <span class="text-gradient-amber">Agent</span></h2>
+
+    <p style="font-size:1.05rem; color:var(--text-muted); max-width:1000px; margin:0.4rem auto 1rem;">
+
+      Cada mañana, mientras dormís, un <strong style="color:var(--accent);">crew de 7 expertos de marketing</strong> detecta tendencias, redacta posts virales con tu voz, optimiza retención y aprende solo qué funciona.
+
+    </p>
+
+    <h4 style="font-size:0.85rem; color:var(--text-muted); margin:0.5rem 0 0.6rem; letter-spacing:0.06em; text-transform:uppercase; font-weight:600;">Las 4 C en acción</h4>
+
+    <div class="grid-4" style="max-width:1220px; margin:0 auto; gap:0.9rem; align-items:stretch;">
+
+      <div class="glass-card fragment" style="padding:0.95rem; text-align:left; border-top:4px solid var(--primary);">
+
+        <h4 style="color:#e2cbff; font-size:0.85rem; margin:0 0 0.35rem;">🧭 Contexto</h4>
+
+        <p style="font-size:0.74rem; color:var(--text-muted); margin:0; line-height:1.45;">Tu voz de marca, audiencia, temas, posts que funcionaron. Carpeta <code style="background:rgba(0,0,0,0.3);padding:0.1rem 0.3rem;border-radius:3px;font-size:0.66rem;">brand-voice/</code></p>
+
+      </div>
+
+      <div class="glass-card fragment" style="padding:0.95rem; text-align:left; border-top:4px solid var(--secondary);">
+
+        <h4 style="color:var(--secondary); font-size:0.85rem; margin:0 0 0.35rem;">🔌 Conexiones</h4>
+
+        <p style="font-size:0.74rem; color:var(--text-muted); margin:0; line-height:1.45;">MCP Firecrawl · RSS de tu nicho.</p>
+
+      </div>
+
+      <div class="glass-card fragment" style="padding:0.95rem; text-align:left; border-top:4px solid var(--accent);">
+
+        <h4 style="color:var(--accent); font-size:0.85rem; margin:0 0 0.35rem;">📓 Capacidades</h4>
+
+        <p style="font-size:0.74rem; color:var(--text-muted); margin:0; line-height:1.45;">7 skills del AI Super Team: Hormozi · Ogilvy · Gary Vee · Brunson · Sabri Suby · Cole Gordon · Daniel G.</p>
+
+      </div>
+
+      <div class="glass-card fragment" style="padding:0.95rem; text-align:left; border-top:4px solid var(--green);">
+
+        <h4 style="color:var(--green); font-size:0.85rem; margin:0 0 0.35rem;">⏰ Cadencia</h4>
+
+        <p style="font-size:0.74rem; color:var(--text-muted); margin:0; line-height:1.45;">Tarea programada 7 AM. Output directo a Notion.</p>
+
+      </div>
+
+    </div>
+
+    <div class="highlight-box fragment cyan" style="max-width:1200px; margin:0.9rem auto 0; font-size:0.88rem;">
+
+      <strong>💡 Esto es un sistema multiagente real:</strong> el orquestador detecta la tendencia, le pasa el tema a cada skill-experto que redacta su versión, y un agente editor consolida el mejor output con tu voz. <strong style="color:var(--secondary);">Lo armamos en vivo.</strong>
+
+    </div>
+
+  </section>
+
+  <section>
+
+    <h3>El pipeline del <span class="text-gradient-amber">crew</span></h3>
+
+    <div class="step-flow" style="margin:1rem 0 1.2rem;">
+
+      <div class="step-node fragment cyan">
+
+        <i class="fa-solid fa-satellite-dish" style="color:var(--secondary);"></i><br>
+
+        <strong>1. Scout</strong><br>
+
+        <span style="font-size:0.7rem; color:var(--text-muted);">Detecta trends<br>en tu nicho</span>
+
+      </div>
+
+      <span class="step-arrow fragment"><i class="fa-solid fa-arrow-right"></i></span>
+
+      <div class="step-node fragment primary">
+
+        <i class="fa-solid fa-users" style="color:#e2cbff;"></i><br>
+
+        <strong>2. Super Team</strong><br>
+
+        <span style="font-size:0.7rem; color:var(--text-muted);">7 expertos<br>redactan</span>
+
+      </div>
+
+      <span class="step-arrow fragment"><i class="fa-solid fa-arrow-right"></i></span>
+
+      <div class="step-node fragment amber">
+
+        <i class="fa-solid fa-filter" style="color:var(--accent);"></i><br>
+
+        <strong>3. Editor</strong><br>
+
+        <span style="font-size:0.7rem; color:var(--text-muted);">Tu voz + max<br>retención</span>
+
+      </div>
+
+      <span class="step-arrow fragment"><i class="fa-solid fa-arrow-right"></i></span>
+
+      <div class="step-node fragment green">
+
+        <i class="fa-solid fa-file-lines" style="color:var(--green);"></i><br>
+
+        <strong>4. Output</strong><br>
+
+        <span style="font-size:0.7rem; color:var(--text-muted);">Posts listos<br>en Notion</span>
+
+      </div>
+
+    </div>
+
+    <div class="grid-2" style="max-width:1150px; margin:0 auto; gap:1rem; align-items:stretch;">
+
+      <div class="glass-card fragment" style="padding:1.1rem; text-align:left;">
+
+        <h4 style="color:var(--accent); margin:0 0 0.5rem; font-size:0.95rem;"><i class="fa-solid fa-users"></i> El Marketing Super Team en este flujo</h4>
+
+        <ul class="premium-list" style="font-size:0.82rem;">
+
+          <li><i class="fa-solid fa-fire" style="color:var(--accent);"></i> <strong>Hormozi:</strong> framework de oferta irresistible</li>
+
+          <li><i class="fa-solid fa-pen-fancy" style="color:var(--accent);"></i> <strong>Ogilvy:</strong> copy que vende sin parecer que vende</li>
+
+          <li><i class="fa-solid fa-video" style="color:var(--accent);"></i> <strong>Gary Vee:</strong> contenido nativo para cada plataforma</li>
+
+          <li><i class="fa-solid fa-funnel-dollar" style="color:var(--accent);"></i> <strong>Brunson:</strong> storytelling + CTA que convierte</li>
+
+          <li><i class="fa-solid fa-bullseye" style="color:var(--accent);"></i> <strong>Sabri Suby:</strong> hooks magnéticos y retención</li>
+
+        </ul>
+
+      </div>
+
+      <div class="glass-card fragment" style="padding:1.1rem; text-align:left;">
+
+        <h4 style="color:var(--green); margin:0 0 0.5rem; font-size:0.95rem;"><i class="fa-solid fa-rotate"></i> El loop de mejora continua</h4>
+
+        <ul class="premium-list" style="font-size:0.82rem;">
+
+          <li><i class="fa-solid fa-chart-line" style="color:var(--green);"></i> Integración con métricas de LinkedIn (a ver)</li>
+
+          <li><i class="fa-solid fa-brain" style="color:var(--green);"></i> Ajusta estilo según qué funcionó</li>
+
+          <li><i class="fa-solid fa-thumbs-up" style="color:var(--green);"></i> Tu feedback 👍/👎 entrena al crew</li>
+
+          <li><i class="fa-solid fa-arrow-trend-up" style="color:var(--green);"></i> Cada semana el output es mejor</li>
+
+        </ul>
+
+      </div>
+
+    </div>
+
+    <div class="highlight-box fragment amber" style="max-width:1150px; margin:1rem auto 0; font-size:0.9rem;">
+
+      <strong>🎯 El patrón que se repite:</strong> agente detecta · crew de skills redacta · editor optimiza · humano aprueba y publica. <em>El humano nunca desaparece — solo opera más arriba en la pila.</em>
+
+    </div>
+
+  </section>
+
+
+  <section>
+    <div class="interact-box fragment" style="max-width:900px; margin:1rem auto 0;">
+      <span class="emoji">💬</span>
+      <strong style="color:var(--secondary);">Pausa:</strong> ¿cuál de los 3 casos del Morning Coffee aplica más directo a su trabajo? 
+    </div>
+  </section>
+
+  <section>
+
+    <span class="glass-pill amber"><i class="fa-solid fa-coins"></i> COSTOS · LIVE BUILD AGENTES</span>
+
+    <h2>Cuánto <span class="text-gradient">cuesta</span> correr todo esto</h2>
+
+    <table style="max-width:1100px; margin:1rem auto; font-size:0.9rem;">
+
+      <tr>
+
+        <th>Componente</th>
+
+        <th>Plan usado</th>
+
+        <th style="text-align:right;">Costo mensual</th>
+
+      </tr>
+
+      <tr>
+
+        <td><strong style="color:var(--secondary);">Claude Cowork</strong> <span style="color:var(--text-muted); font-size:0.82rem;">(orquestador principal)</span></td>
+
+        <td>Pro</td>
+
+        <td style="text-align:right;">~$20</td>
+
+      </tr>
+
+
+
+      <tr>
+
+        <td><strong style="color:var(--secondary);">Firecrawl</strong> <span style="color:var(--text-muted); font-size:0.82rem;">(scraping)</span></td>
+
+        <td>Gratis (hasta 500 req/mes)</td>
+
+        <td style="text-align:right;">$0</td>
+
+      </tr>
+
+      <tr>
+
+        <td><strong style="color:var(--secondary);">Google Calendar</strong> <span style="color:var(--text-muted); font-size:0.82rem;">(eventos)</span></td>
+
+        <td>Gratis</td>
+
+        <td style="text-align:right;">$0</td>
+
+      </tr>
+
+      <tr>
+
+        <td><strong style="color:var(--secondary);">tl:dv</strong> <span style="color:var(--text-muted); font-size:0.82rem;">(transcript)</span></td>
+
+        <td>Free tier</td>
+
+        <td style="text-align:right;">$0</td>
+
+      </tr>
+
+      <tr>
+
+        <td><strong style="color:var(--secondary);">Excalidraw</strong> <span style="color:var(--text-muted); font-size:0.82rem;">(mapeo)</span></td>
+
+        <td>Gratis</td>
+
+        <td style="text-align:right;">$0</td>
+
+      </tr>
+
+      <tr>
+
+        <td><strong style="color:var(--secondary);">Notion</strong> <span style="color:var(--text-muted); font-size:0.82rem;">(dashboard)</span></td>
+
+        <td>Gratis</td>
+
+        <td style="text-align:right;">$0</td>
+
+      </tr>
+
+      <tr>
+
+        <td><strong style="color:var(--secondary);">NotebookLM</strong> <span style="color:var(--text-muted); font-size:0.82rem;">(fuente de verdad)</span></td>
+
+        <td>Gratis</td>
+
+        <td style="text-align:right;">$0</td>
+
+      </tr>
+
+      <tr style="background:rgba(34,197,94,0.08);">
+
+        <td colspan="2"><strong>Total estimado del stack completo</strong></td>
+
+        <td style="text-align:right;"><strong style="color:var(--green);">~$20 USD/mes</strong></td>
+
+      </tr>
+
+    </table>
+
+    <div class="grid-2" style="max-width:1100px; margin:0.8rem auto 0; gap:1rem;">
+
+      <div class="highlight-box fragment green" style="margin:0; font-size:0.88rem; padding:0.7rem 1rem 0.7rem 1.3rem;">
+
+        <strong>💰 Variable clave:</strong> el mix de modelos. Usar Opus en todo infla 10× la factura de APIs. Usalo sólo donde la calidad se nota.
+
+      </div>
+
+      <div class="highlight-box fragment amber" style="margin:0; font-size:0.88rem; padding:0.7rem 1rem 0.7rem 1.3rem;">
+
+        <strong>⚡ ROI típico:</strong> si ahorrás 1 hora/día de research manual × $50/h × 22 días = $1.100. El stack se paga 10× solo.
+
+      </div>
+
+    </div>
+
+  </section>
+
+</section>
+
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!-- BLOQUE 5 — RECURSOS FINALES + DEBUG + CANVAS                  -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+
+<section>
+
+  <section>
+
+    <h3>Lo que te llevás del <span class="text-gradient">Live Build Agentes</span></h3>
+
+    <div class="grid-3" style="max-width:1200px; margin:0.5rem auto; gap:1rem;">
+
+      <div class="glass-card fragment" style="padding:1.1rem; border-top:4px solid var(--secondary);">
+
+        <h4 style="color:var(--secondary); margin-bottom:0.6rem; font-size:0.95rem;"><i class="fa-solid fa-clock-rotate-left"></i> Tareas programadas</h4>
+
+        <ul class="premium-list" style="font-size:0.82rem;">
+
+          <li><i class="fa-solid fa-mug-hot"></i> Sistema Morning Coffee — los 3 agentes</li>
+
+          <li><i class="fa-solid fa-calendar-check" style="font-size:0.78rem;"></i> <span style="color:var(--text-muted); font-size:0.78rem;">Meeting Prep · Briefing Ejecutivo · Content Creator</span></li>
+
+          <li><i class="fa-solid fa-copy"></i> Prompts y configs listas para parametrizar</li>
+
+        </ul>
+
+      </div>
+
+      <div class="glass-card fragment" style="padding:1.1rem; border-top:4px solid var(--primary);">
+
+        <h4 style="color:#e2cbff; margin-bottom:0.6rem; font-size:0.95rem;"><i class="fa-solid fa-brain"></i> Librería de Skills y agentes</h4>
+
+        <ul class="premium-list" style="font-size:0.82rem;">
+
+          <li><i class="fa-solid fa-newspaper"></i> <a href="https://github.com/axellaban/recursos/blob/main/research-%26-content-creator-os-setup.md" target="_blank" style="color:var(--text-main); text-decoration:underline;">Daily News & Trends Agente</a></li>
+
+          <li><i class="fa-solid fa-file-signature"></i> <a href="https://github.com/axellaban/recursos/blob/main/briefing-meetings-os-setup.md" target="_blank" style="color:var(--text-main); text-decoration:underline;">Brief Ejecutivo Agente</a></li>
+
+          <li><i class="fa-solid fa-user-tie"></i> <a href="https://github.com/axellaban/recursos/blob/main/meeting-prep-os-setup.md" target="_blank" style="color:var(--text-main); text-decoration:underline;">Meeting Profiler Agente</a></li>
+
+          <li><i class="fa-solid fa-spider"></i> <a href="https://github.com/axellaban/recursos/blob/main/skill-firecrawl.md" target="_blank" style="color:var(--text-main); text-decoration:underline;">Skill Firecrawl</a></li>
+
+          <li><i class="fa-solid fa-users"></i> Marketing Super Team</li>
+
+          <li><i class="fa-solid fa-wand-magic-sparkles"></i> <a href="https://claude.com/plugins" target="_blank" style="color:var(--text-main); text-decoration:underline;">Skill-Creator</a></li>
+
+        </ul>
+
+      </div>
+
+      <div class="glass-card fragment" style="padding:1.1rem; border-top:4px solid var(--accent);">
+
+        <h4 style="color:var(--accent); margin-bottom:0.6rem; font-size:0.95rem;"><i class="fa-solid fa-plug"></i> Kit MCP + Dashboard</h4>
+
+        <ul class="premium-list" style="font-size:0.82rem;">
+
+          <li><i class="fa-solid fa-plug"></i> Config MCP para Calendar, Drive, Notion</li>
+
+          <li><i class="fa-solid fa-link"></i> NotebookLM MCP Custom</li>
+
+          <li><i class="fa-solid fa-bolt"></i> Repositorio en Github del Dashboard + deploy Vercel</li>
+
+        </ul>
+
+      </div>
+
+    </div>
+
+    <div class="glass-card fragment" style="max-width:1100px; margin:0.8rem auto 0; padding:1rem 1.3rem; border:1px solid rgba(245,158,11,0.4); background:rgba(245,158,11,0.06);">
+
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:1.5rem; flex-wrap:wrap;">
+
+        <div style="flex:1; min-width:400px; text-align:left;">
+
+          <h4 style="color:var(--accent); margin:0 0 0.4rem; font-size:0.98rem;">
+
+            <i class="fa-solid fa-users"></i> Skill — Marketing Super Team
+
+            <span style="font-size:0.7rem; background:rgba(245,158,11,0.2); border:1px solid rgba(245,158,11,0.4); color:var(--accent); padding:0.15rem 0.5rem; border-radius:6px; margin-left:0.4rem; letter-spacing:0.05em;">BONUS</span>
+
+          </h4>
+
+          <p style="font-size:0.85rem; color:var(--text-muted); margin:0; line-height:1.5;">
+
+            1 orquestador + 5 expertos de marketing y ventas como skills de Claude:
+
+            <strong style="color:var(--text-main);">Hormozi · Ogilvy · Gary Vee · Brunson · Sabri Suby</strong>
+
+          </p>
+
+        </div>
+
+        <a href="https://glimmer-farmhouse-441.notion.site/The-AI-Super-Team-5-Marketing-Legends-as-Claude-Skills-31993aa14ae480818f63c2446fb78942"
+
+           style="display:inline-flex; align-items:center; gap:0.5rem; background:rgba(245,158,11,0.15); border:1px solid rgba(245,158,11,0.4); color:var(--accent); padding:0.55rem 1rem; border-radius:8px; font-size:0.82rem; font-weight:600; text-decoration:none; white-space:nowrap;">
+
+          <i class="fa-solid fa-arrow-up-right-from-square"></i> Ver guía de instalación →
+
+        </a>
+
+      </div>
+
+    </div>
+
+    <div class="grid-2" style="max-width:1100px; margin:1rem auto 0; gap:1rem;">
+
+      <div class="highlight-box fragment green" style="margin:0; padding:0.8rem 1rem 0.8rem 1.3rem; font-size:0.88rem;">
+
+        <strong>📚 Software y entornos:</strong> links oficiales de descarga de <a href="https://antigravity.google/download" target="_blank" style="color:var(--green); text-decoration:underline;">Antigravity</a>, y de Claude Cowork y Code en <a href="https://claude.com/download" target="_blank" style="color:var(--green); text-decoration:underline;">Claude.com</a>.
+
+      </div>
+
+      <div class="highlight-box fragment cyan" style="margin:0; padding:0.8rem 1rem 0.8rem 1.3rem; font-size:0.88rem;">
+
+        <strong>🎥 Cápsulas técnicas:</strong> configurar Antigravity · instalar Cowork con Skills · conectar MCP de Calendar y Drive · deploy de dashboard en Vercel desde GitHub.
+
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- ── Debug slide: cuando se rompe ── -->
+
+  <section>
+
+    <h3>Cuando tu agente <span class="text-gradient-amber">se rompe</span> <span style="font-size:0.65em; color:var(--text-muted); font-weight:400;">(va a pasar)</span></h3>
+
+    <p style="font-size:0.95rem; color:var(--text-muted); max-width:950px; margin:0 auto 1rem;">
+
+      Los agentes fallan. Mucho. <strong style="color:var(--text-main);">Revisar el historial de acciones es el 80% del trabajo real</strong> — y nadie lo enseña. Tu checklist mental de 60 segundos antes de pedir ayuda.
+
+    </p>
+
+    <div class="grid-2" style="max-width:1150px; margin:0 auto; gap:1.2rem; align-items:stretch;">
+
+      <div class="glass-card fragment" style="padding:1.2rem; text-align:left; border-top:4px solid var(--secondary);">
+
+        <h4 style="color:var(--secondary); margin:0 0 0.6rem; font-size:0.98rem;"><i class="fa-solid fa-magnifying-glass"></i> Aislá el problema</h4>
+
+        <ul class="premium-list" style="font-size:0.85rem;">
+
+          <li><i class="fa-solid fa-1" style="color:var(--secondary);"></i> <strong>Revisá el paso a paso</strong> — qué herramienta usó, qué le devolvieron, dónde cortó. La respuesta suele estar ahí.</li>
+
+          <li><i class="fa-solid fa-2" style="color:var(--secondary);"></i> <strong>Probá el prompt sólo</strong> — sin tools, sin RAG. ¿Razona bien? Si sí, el problema es del entorno, no del modelo.</li>
+
+          <li><i class="fa-solid fa-3" style="color:var(--secondary);"></i> <strong>Sacá tools una por una</strong> — cuando funciona, la última que sacaste era la rota.</li>
+
+        </ul>
+
+      </div>
+
+      <div class="glass-card fragment" style="padding:1.2rem; text-align:left; border-top:4px solid var(--accent);">
+
+        <h4 style="color:var(--accent); margin:0 0 0.6rem; font-size:0.98rem;"><i class="fa-solid fa-screwdriver-wrench"></i> Reparalo</h4>
+
+        <ul class="premium-list" style="font-size:0.85rem;">
+
+          <li><i class="fa-solid fa-4" style="color:var(--accent);"></i> <strong>Pegale el error al LLM</strong> y pedile que se autoarregle. Funciona el 60% de las veces.</li>
+
+          <li><i class="fa-solid fa-5" style="color:var(--accent);"></i> <strong>Subí Y bajá el modelo</strong> — Haiku para descartar problema de prompt, Opus para descartar problema de capacidad.</li>
+
+          <li><i class="fa-solid fa-6" style="color:var(--accent);"></i> <strong>Volvé a un check-point que funcionaba</strong> y avanzá un cambio a la vez. Sin ego.</li>
+
+        </ul>
+
+      </div>
+
+    </div>
+
+    <div class="highlight-box fragment red" style="max-width:1100px; margin:1rem auto 0; font-size:0.9rem;">
+
+      <strong>⚠️ Anti-patrón:</strong> seguir tocando las instrucciones cada vez más largas y específicas esperando que mágicamente funcione. Si después de 3 intentos no resuelve → pará, revisá el historial de acciones, y aislá. <em>Más texto no arregla problemas de base.</em>
+
+    </div>
+
+  </section>
+
+  <!-- CIERRE: WIREFRAMING ANTES DE CONSTRUIR -->
+  <section>
+    <span class="glass-pill cyan"><i class="fa-solid fa-pen-ruler"></i> ANTES DE CONSTRUIR</span>
+    <h2>De albañil de prompts a <span class="text-gradient">arquitecto de sistemas</span></h2>
+    <p style="color:var(--text-muted); font-size:0.95rem; max-width:900px; margin:0 auto 1.3rem;">Antes de cerrar una venta o abrir n8n, mapeá visualmente el proceso completo. Un wireframe de 10 minutos te ahorra 3 horas de debug.</p>
+    <div class="grid-2" style="max-width:1100px; margin:0 auto 1.3rem; gap:1.2rem;">
+      <div class="glass-card" style="border-top:4px solid var(--secondary); text-align:left; padding:1.3rem;">
+        <h4 style="color:var(--secondary); margin-bottom:0.7rem; font-size:1rem;"><i class="fa-solid fa-handshake"></i> Para alineación</h4>
+        <ul class="premium-list" style="font-size:0.85rem;">
+          <li><i class="fa-solid fa-check" style="color:var(--secondary);"></i> Define el <strong>Scope of Work</strong> antes de arrancar — qué entra, qué no entra.</li>
+          <li><i class="fa-solid fa-check" style="color:var(--secondary);"></i> Alineación total: vos y los que construyen ven lo mismo.</li>
+          <li><i class="fa-solid fa-check" style="color:var(--secondary);"></i> Si vendés el sistema a un cliente, el wireframe es tu contrato visual.</li>
+        </ul>
+      </div>
+      <div class="glass-card" style="border-top:4px solid var(--primary); text-align:left; padding:1.3rem;">
+        <h4 style="color:#e2cbff; margin-bottom:0.7rem; font-size:1rem;"><i class="fa-solid fa-route"></i> Para construir mejor</h4>
+        <ul class="premium-list" style="font-size:0.85rem;">
+          <li><i class="fa-solid fa-check" style="color:#e2cbff;"></i> Identificás los nodos críticos <strong>antes de escribir el primer prompt</strong>.</li>
+          <li><i class="fa-solid fa-check" style="color:#e2cbff;"></i> Ves dónde van los HITL, los guardrails y los datos dinámicos.</li>
+          <li><i class="fa-solid fa-check" style="color:#e2cbff;"></i> Evitás refactorizar el flujo completo a mitad del build.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="glass-card" style="max-width:1100px; margin:0 auto; padding:1.2rem 1.5rem; border-top:4px solid var(--accent);">
+      <div style="display:flex; align-items:center; gap:1.5rem; flex-wrap:wrap;">
+        <div style="font-size:3rem;">🎨</div>
+        <div style="flex:1; text-align:left;">
+          <h4 style="color:var(--accent); margin:0 0 0.3rem; font-size:1rem;">Herramienta: <strong>Excalidraw</strong></h4>
+          <p style="font-size:0.85rem; color:var(--text-muted); margin:0; line-height:1.5;">Pizarra colaborativa con estilo hand-drawn. Gratuita, sin cuenta necesaria. Perfecta para mapear flujos de agentes: triggers, nodos, condiciones, outputs. Está disponible como MCP server — Claude puede editar tu diagrama en tiempo real mientras construís el flujo.</p>
+        </div>
+        <a href="https://excalidraw.com" target="_blank" style="display:inline-flex; align-items:center; gap:0.5rem; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.4); color:var(--accent); padding:0.55rem 1rem; border-radius:8px; font-size:0.82rem; font-weight:600; text-decoration:none; white-space:nowrap;">
+          <i class="fa-solid fa-arrow-up-right-from-square"></i> Abrir Excalidraw →
+        </a>
+      </div>
+    </div>
+    <h2 class="text-gradient" style="margin-top:1.5rem;font-size:2.8rem;">Gracias. A construir.</h2>
+  </section>
+
+</section>
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.3.1/reveal.min.js"></script>
+<script>
+  Reveal.initialize({
+    hash: true,
+    controls: true,
+    progress: true,
+    slideNumber: true,
+    center: true,
+    transition: 'fade',
+    transitionSpeed: 'fast',
+    backgroundTransition: 'none',
+    width: 1400,
+    height: 800,
+    margin: 0.04,
+    minScale: 0.2,
+    maxScale: 2.0,
+    fragmentInURL: false,
+    plugins: []
+  });
+</script>
+</body>
+</html>
